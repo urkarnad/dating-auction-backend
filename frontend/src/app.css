@@ -1,0 +1,285 @@
+@import '@fontsource/montserrat-alternates/400.css';
+@import '@fontsource/montserrat-alternates/500.css';
+@import '@fontsource/montserrat-alternates/600.css';
+@import '@fontsource/montserrat-alternates/700.css';
+@import '@fontsource/montserrat-alternates/800.css';
+
+/* Display face for the logotype. Drop Iflash 502 into static/fonts/ and this
+   picks it up; until then the logotype falls back to Montserrat Alternates 800. */
+@font-face {
+	font-family: 'Iflash 502';
+	src:
+		url('/fonts/iflash-502.woff2') format('woff2'),
+		url('/fonts/iflash-502.ttf') format('truetype');
+	font-weight: 400;
+	font-display: swap;
+}
+
+:root {
+	/* --ink is text, --edge is every border and hard shadow. Keeping them apart is
+	   what lets dark mode use a light outline over a black drop shadow. */
+	--bg: #eef2f5;
+	--surface: #ffffff;
+	--sunken: #e4e9ee;
+	--ink: #0f1115;
+	--ink-soft: #5b6470;
+	--edge: #0f1115;
+	--shadow-color: #0f1115;
+	--dot: rgba(15, 17, 21, 0.09);
+
+	--lime: #d3f39a;
+	--lime-soft: #e6f9c6;
+	--blue: #1a1aff;
+	--pink: #ff2fb0;
+
+	--on-lime: #0f1115;
+
+	--radius: 22px;
+	--radius-sm: 14px;
+
+	--bw: 2.5px;
+	--bw-thin: 2px;
+	--border: var(--bw) solid var(--edge);
+	--border-thin: var(--bw-thin) solid var(--edge);
+
+	--shadow: 6px 6px 0 var(--shadow-color);
+	--shadow-lift: 8px 8px 0 var(--shadow-color);
+	--shadow-sm: 3px 3px 0 var(--shadow-color);
+	--shadow-md: 4px 4px 0 var(--shadow-color);
+
+	--font: 'Montserrat Alternates', system-ui, sans-serif;
+	--font-display: 'Iflash 502', 'Montserrat Alternates', system-ui, sans-serif;
+
+	--gap: 20px;
+	--page: 1500px;
+}
+
+:root[data-theme='dark'] {
+	--bg: #14171d;
+	--surface: #1e222b;
+	--sunken: #272c36;
+	--ink: #f2f4f7;
+	--ink-soft: #9aa4b2;
+	--edge: #f2f4f7;
+	/* a lifted slate, not black — a black drop on a dark page just reads as a smudge */
+	--shadow-color: #39414f;
+	--dot: rgba(242, 244, 247, 0.08);
+
+	--lime: #c4ee85;
+	--lime-soft: #2f3a22;
+	--blue: #7b7bff;
+	--pink: #ff5cc1;
+
+	--on-lime: #0f1115;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	background: var(--bg);
+}
+
+body {
+	margin: 0;
+	background-color: var(--bg);
+	/* faint dot grid — cheap paper texture under the cards */
+	background-image: radial-gradient(var(--dot) 1.4px, transparent 1.4px);
+	background-size: 22px 22px;
+	color: var(--ink);
+	font-family: var(--font);
+	font-weight: 500;
+	font-size: 15px;
+	line-height: 1.45;
+	-webkit-font-smoothing: antialiased;
+	transition:
+		background-color 0.15s ease,
+		color 0.15s ease;
+}
+
+a {
+	color: inherit;
+	text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+	font: inherit;
+	color: inherit;
+}
+
+:focus-visible {
+	outline: var(--bw) solid var(--pink);
+	outline-offset: 2px;
+}
+
+/* ---- layout ---- */
+
+.page {
+	width: 100%;
+	max-width: var(--page);
+	margin: 0 auto;
+	padding: 0 32px;
+}
+
+.stack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap);
+}
+
+/* ---- the card: flat fill, thick outline, hard offset shadow, zero blur ---- */
+
+.card {
+	background: var(--surface);
+	border: var(--border);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
+	padding: 22px 26px;
+}
+
+/* ---- marker highlight behind heading text ---- */
+
+.mark {
+	display: inline;
+	background: var(--lime);
+	color: var(--on-lime);
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+	padding: 1px 9px 3px;
+}
+
+.section-title {
+	margin: 0;
+	font-size: 26px;
+	font-weight: 800;
+	letter-spacing: 0.01em;
+	text-transform: uppercase;
+}
+
+/* ---- controls ---- */
+
+.field {
+	width: 100%;
+	background: var(--surface);
+	border: var(--border-thin);
+	border-radius: 999px;
+	padding: 10px 18px;
+	color: var(--ink);
+	outline: none;
+	transition:
+		box-shadow 0.1s ease,
+		transform 0.1s ease;
+}
+
+.field::placeholder {
+	color: var(--ink-soft);
+}
+
+.field:hover {
+	box-shadow: var(--shadow-sm);
+}
+
+.field:focus {
+	box-shadow: var(--shadow-sm);
+	outline: none;
+}
+
+select.field {
+	appearance: none;
+	cursor: pointer;
+	/* solid triangle, swapped per theme so it stays visible on both surfaces */
+	background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0h12L6 8z' fill='%230f1115'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 18px center;
+	padding-right: 44px;
+}
+
+:root[data-theme='dark'] select.field {
+	background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0h12L6 8z' fill='%23f2f4f7'/%3E%3C/svg%3E");
+}
+
+select.field option {
+	background: var(--surface);
+	color: var(--ink);
+}
+
+textarea.field {
+	border-radius: var(--radius-sm);
+	resize: vertical;
+}
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--lime);
+	color: var(--on-lime);
+	border: var(--border-thin);
+	border-radius: 999px;
+	padding: 9px 20px;
+	font-weight: 700;
+	cursor: pointer;
+	box-shadow: var(--shadow-sm);
+	transition:
+		transform 0.08s ease,
+		box-shadow 0.08s ease;
+}
+
+.btn:hover:not(:disabled) {
+	transform: translate(-1px, -1px);
+	box-shadow: var(--shadow-md);
+}
+
+/* press the button physically into the page */
+.btn:active:not(:disabled) {
+	transform: translate(3px, 3px);
+	box-shadow: 0 0 0 var(--shadow-color);
+}
+
+.btn:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+	box-shadow: none;
+}
+
+.btn-ink {
+	background: var(--ink);
+	color: var(--surface);
+}
+
+.btn-outline {
+	background: var(--surface);
+	color: var(--ink);
+}
+
+/* ---- states ---- */
+
+.muted {
+	color: var(--ink-soft);
+}
+
+.notice {
+	padding: 32px 0;
+	text-align: center;
+	color: var(--ink-soft);
+}
+
+@media (max-width: 900px) {
+	.page {
+		padding: 0 16px;
+	}
+
+	.section-title {
+		font-size: 21px;
+	}
+
+	.card {
+		padding: 18px 16px;
+	}
+}

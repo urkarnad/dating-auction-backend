@@ -34,10 +34,13 @@ class HomePage(APIView):
 
         search_query = request.query_params.get('search')
         if search_query:
-            lots = lots.filter(
-                Q(user__first_name__icontains=search_query) |
-                Q(user__last_name__icontains=search_query)
-            )
+            # every term must hit a name, but either name — so "Іван Петров",
+            # "Петров Іван" and a single word all match
+            for term in search_query.split():
+                lots = lots.filter(
+                    Q(user__first_name__icontains=term) |
+                    Q(user__last_name__icontains=term)
+                )
 
         faculty = request.query_params.get('faculty')
         gender = request.query_params.get('gender')

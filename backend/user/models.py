@@ -52,10 +52,10 @@ class CustomUser(AbstractUser):
 
     objects = CustomUserManager()
 
-    role = models.ForeignKey("backend.auction.Role", on_delete=models.CASCADE, null=True, blank=True)
+    role = models.ForeignKey("auction.Role", on_delete=models.CASCADE, null=True, blank=True)
     gender = models.ForeignKey(Gender, on_delete=models.CASCADE, null=True, blank=True)    # questions
-    faculty = models.ForeignKey("backend.auction.Faculty", on_delete=models.CASCADE, null=True, blank=True)
-    major = models.ForeignKey("backend.auction.Major", on_delete=models.CASCADE, null=True, blank=True)
+    faculty = models.ForeignKey("auction.Faculty", on_delete=models.CASCADE, null=True, blank=True)
+    major = models.ForeignKey("auction.Major", on_delete=models.CASCADE, null=True, blank=True)
     year = models.ForeignKey(Year, on_delete=models.CASCADE, null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)

@@ -1,0 +1,254 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { addCommentOrBid, getLotById } from '$lib/api/lots';
+	import type { Lot, LotComment } from '$lib/api/types';
+	import Comment from '$lib/components/Comment.svelte';
+	import LotView from '$lib/components/LotView.svelte';
+
+	const id = $derived(page.params.id ?? '');
+
+	let lot = $state<Lot | null>(null);
+	let loading = $state(true);
+	let error = $state<string | null>(null);
+	let notice = $state<string | null>(null);
+
+	let text = $state('');
+	let amount = $state('');
+	let replyTo = $state<LotComment | null>(null);
+	let submitting = $state(false);
+
+	const roots = $derived((lot?.comments ?? []).filter((c) => c.parent === null));
+	const minBid = $derived((lot?.last_bet ?? 0) + 10);
+
+	$effect(() => {
+		void load(id);
+	});
+
+	async function load(lotId: string) {
+		loading = true;
+		error = null;
+
+		try {
+			const data = await getLotById(lotId);
+
+			// your own lot lives at /mylot, not here
+			const userId = localStorage.getItem('user_id');
+			if (userId && data.user === Number(userId)) {
+				await goto('/mylot');
+				return;
+			}
+
+			lot = data;
+		} catch (e) {
+			error = 'Помилка завантаження лоту';
+			console.error(e);
+		} finally {
+			loading = false;
+		}
+	}
+
+	function startReply(comment: LotComment) {
+		replyTo = comment;
+		amount = '';
+		document.getElementById('bid-form')?.scrollIntoView({ behavior: 'smooth' });
+	}
+
+	async function submit(event: SubmitEvent) {
+		event.preventDefault();
+		notice = null;
+
+		if (!text && !amount) {
+			notice = 'Введіть коментар або ставку';
+			return;
+		}
+
+		const body: Record<string, unknown> = {};
+
+		if (amount && !replyTo) {
+			const value = Number(amount);
+
+			if (value < minBid) {
+				notice = `Мінімальна ставка: ${minBid} грн`;
+				return;
+			}
+			if (value > 10000) {
+				notice = 'Максимальна ставка: 10000 грн';
+				return;
+			}
+
+			body.amount = value;
+		}
+
+		if (text) body.text = text;
+		if (replyTo) body.parent = replyTo.id;
+
+		submitting = true;
+
+		try {
+			await addCommentOrBid(id, body);
+			text = '';
+			amount = '';
+			replyTo = null;
+			await load(id);
+		} catch (e) {
+			notice = e instanceof Error ? e.message : 'Помилка. Спробуйте ще раз.';
+		} finally {
+			submitting = false;
+		}
+	}
+</script>
+
+{#if loading}
+	<p class="notice">завантаження...</p>
+{:else if error}
+	<p class="notice">{error}</p>
+{:else if !lot}
+	<p class="notice">лот не знайдено</p>
+{:else}
+	<div class="stack">
+		<section class="card title-card">
+			<h1 class="section-title">
+				<span class="mark">ЛОТ #{lot.lot_number ?? lot.id}</span>
+				<span class="who">- {lot.first_name} {lot.last_name}</span>
+			</h1>
+
+			<a href="/complaints" class="btn btn-outline">поскаржитись</a>
+		</section>
+
+		<section class="card">
+			<LotView {lot} />
+		</section>
+
+		<section class="card">
+			<h2 class="section-title"><span class="mark">СТАВКИ</span></h2>
+
+			<div class="comments">
+				{#each roots as comment (comment.id)}
+					<Comment {comment} all={lot.comments ?? []} onreply={startReply} />
+				{:else}
+					<p class="muted empty">ще немає ставок і коментарів</p>
+				{/each}
+			</div>
+
+			<form id="bid-form" onsubmit={submit}>
+				<h3 class="form-title">
+					{replyTo ? 'Відповісти на коментар' : 'Залишити коментар або зробити ставку'}
+				</h3>
+
+				{#if replyTo}
+					<p class="replying">
+						відповідь для <strong>{replyTo.user_name ?? 'Користувач'}</strong>
+						<button type="button" class="cancel" onclick={() => (replyTo = null)}>скасувати</button>
+					</p>
+				{:else}
+					<input
+						class="field"
+						type="number"
+						bind:value={amount}
+						min="0"
+						max="10000"
+						placeholder="ставка від {minBid} грн (необов'язково)"
+					/>
+				{/if}
+
+				<textarea
+					class="field area"
+					bind:value={text}
+					rows="4"
+					placeholder={replyTo ? 'ваша відповідь' : "ваш коментар (необов'язково, якщо є ставка)"}
+				></textarea>
+
+				{#if notice}
+					<p class="notice-inline">{notice}</p>
+				{/if}
+
+				<button type="submit" class="btn" disabled={submitting}>
+					{submitting ? 'надсилання...' : replyTo ? 'відповісти' : 'надіслати'}
+				</button>
+			</form>
+		</section>
+	</div>
+{/if}
+
+<style>
+	.title-card {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 24px;
+	}
+
+	.title-card .section-title {
+		text-transform: none;
+	}
+
+	.who {
+		font-weight: 700;
+		font-size: 30px;
+	}
+
+	.comments {
+		margin: 26px 0 8px;
+	}
+
+	.empty {
+		padding: 12px 0 20px;
+	}
+
+	form {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		align-items: flex-start;
+		padding-top: 26px;
+		border-top: var(--border-thin);
+	}
+
+	.form-title {
+		margin: 0;
+		font-size: 19px;
+		font-weight: 700;
+	}
+
+	.replying {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		margin: 0;
+		font-size: 15px;
+	}
+
+	.cancel {
+		background: none;
+		border: none;
+		padding: 0;
+		color: var(--blue);
+		cursor: pointer;
+		text-decoration: underline;
+	}
+
+	.area {
+		border-radius: var(--radius-sm);
+		resize: vertical;
+	}
+
+	.field {
+		width: 100%;
+	}
+
+	.notice-inline {
+		margin: 0;
+		padding: 10px 16px;
+		background: var(--lime-soft);
+		border-radius: var(--radius-sm);
+		font-size: 15px;
+	}
+
+	@media (max-width: 900px) {
+		.title-card {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+	}
+</style>
