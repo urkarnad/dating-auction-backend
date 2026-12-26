@@ -105,4 +105,4 @@ Each user can attach a **SoundCloud track** to their lot.
 The track will appear as an embedded **SoundCloud player** on the lot’s page —  
 users can listen directly or open the song on SoundCloud.
 
-![ER model](images/ERmodel.png)
+![ER model](backend/images/ERmodel.png)

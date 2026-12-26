@@ -5,7 +5,7 @@
 *.pot
 *.pyc
 __pycache__
-db.sqlite3
+backend/db.sqlite3
 media
 
 # Backup files #
@@ -59,7 +59,7 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
+/lib/
 lib64/
 parts/
 sdist/
@@ -99,6 +99,10 @@ celerybeat-schedule.*
 
 # SageMath parsed files
 *.sage.py
+
+# Node
+frontend/node_modules/
+frontend/build/
 
 # Environments
 .env

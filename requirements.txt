@@ -21,3 +21,5 @@ Pillow
 
 cloudinary
 django-cloudinary-storage
+
+discord.py
