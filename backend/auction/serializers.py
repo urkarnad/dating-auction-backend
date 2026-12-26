@@ -8,6 +8,7 @@ from backend.user.models import Year, Gender, UserPhotos
 from .models import (
     Role, Faculty, Major, Lot, Bid, Comment, Themes, Complaints
 )
+from .theme import validate_theme as clean_theme
 
 
 class RoleSerializer(serializers.ModelSerializer):
@@ -72,15 +73,24 @@ class LotSerializer(serializers.ModelSerializer):
     main_photo = serializers.SerializerMethodField()
     comments = serializers.SerializerMethodField()
     lot_number = serializers.IntegerField(source='id', read_only=True)
+    background_image = serializers.SerializerMethodField()
 
     class Meta:
         model = Lot
         fields = [
             "id", "lot_number", "user", "created_at", "description", "last_bet",
             "first_name", "last_name", "faculty", "major", "year", "gender",
-            "role", "soundcloud_url", "facebook_url", "instagram_url", "photos", "main_photo", "comments"
+            "role", "soundcloud_url", "facebook_url", "instagram_url", "photos", "main_photo", "comments",
+            "theme", "background_image"
         ]
-        read_only_fields = ["created_at", "user"]
+        read_only_fields = ["created_at", "user", "theme"]
+
+    def get_background_image(self, obj):
+        if not obj.background_image:
+            return None
+        request = self.context.get('request')
+        url = obj.background_image.url
+        return request.build_absolute_uri(url) if request else url
 
     def get_first_name(self, obj):
         return obj.first_name
@@ -173,8 +183,23 @@ class MyLotSerializer(serializers.Serializer):
 
     description = serializers.CharField(allow_blank=True, required=False)
 
+    theme = serializers.JSONField(required=False)
+    background_image = serializers.SerializerMethodField(read_only=True)
+
+    def validate_theme(self, value):
+        return clean_theme(value)
+
+    def get_background_image(self, obj):
+        if not obj.background_image:
+            return None
+        request = self.context.get('request')
+        url = obj.background_image.url
+        return request.build_absolute_uri(url) if request else url
+
     def to_representation(self, instance):
         representation = super().to_representation(instance)
+
+        representation['theme'] = instance.theme or {}
 
         representation['faculty'] = instance.user.faculty_id if instance.user.faculty else None
         representation['major'] = instance.user.major_id if instance.user.major else None

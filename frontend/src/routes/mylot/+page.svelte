@@ -2,9 +2,11 @@
 	import {
 		addMyLotComment,
 		createMyLot,
+		deleteLotBackground,
 		deleteLotPhoto,
 		getMyLot,
 		updateMyLot,
+		uploadLotBackground,
 		uploadLotPhoto
 	} from '$lib/api/lots';
 	import { getFaculties, getGenders, getMajors, getRoles, getYears } from '$lib/api/filters';
@@ -12,6 +14,9 @@
 	import Comment from '$lib/components/Comment.svelte';
 	import LotView from '$lib/components/LotView.svelte';
 	import Select from '$lib/components/Select.svelte';
+	import ThemeEditor from '$lib/components/ThemeEditor.svelte';
+	import ThemeScope from '$lib/components/ThemeScope.svelte';
+	import type { LotTheme } from '$lib/api/types';
 
 	const toOptions = (items: Named[]) => items.map((i) => ({ value: String(i.id), label: i.name }));
 
@@ -49,6 +54,10 @@
 
 	// the lot opens in read-only preview; the form only appears on demand
 	let editing = $state(false);
+
+	let theme = $state<LotTheme>({});
+	let background = $state<string | null>(null);
+	let bgBusy = $state(false);
 
 	let loading = $state(true);
 	let saving = $state(false);
@@ -116,6 +125,8 @@
 			const data = await getMyLot();
 			lot = data;
 			exists = true;
+			theme = data.theme ?? {};
+			background = data.background_image ?? null;
 
 			const raw = data as unknown as Record<string, unknown>;
 			for (const key of Object.keys(EMPTY) as (keyof LotForm)[]) {
@@ -151,10 +162,12 @@
 		notice = null;
 
 		try {
+			const payload = { ...form, theme };
+
 			if (exists) {
-				await updateMyLot(form);
+				await updateMyLot(payload);
 			} else {
-				await createMyLot(form);
+				await createMyLot(payload);
 			}
 			await load();
 			editing = false;
@@ -181,6 +194,34 @@
 		} finally {
 			uploading = false;
 			if (photoInput) photoInput.value = '';
+		}
+	}
+
+	async function addBackground(file: File) {
+		bgBusy = true;
+		notice = null;
+
+		try {
+			const result = await uploadLotBackground(file);
+			background = result.background_image;
+		} catch (e) {
+			notice = e instanceof Error ? e.message : 'Помилка завантаження фону';
+		} finally {
+			bgBusy = false;
+		}
+	}
+
+	async function removeBackground() {
+		bgBusy = true;
+		notice = null;
+
+		try {
+			await deleteLotBackground();
+			background = null;
+		} catch (e) {
+			notice = e instanceof Error ? e.message : 'Помилка видалення фону';
+		} finally {
+			bgBusy = false;
 		}
 	}
 
@@ -240,9 +281,37 @@
 		</section>
 
 		{#if exists && viewLot && !editing}
+			<ThemeScope {theme} {background}>
+				<section class="card">
+					<LotView lot={viewLot} />
+				</section>
+			</ThemeScope>
+		{/if}
+
+		{#if editing && exists}
 			<section class="card">
-				<LotView lot={viewLot} />
+				<h2 class="section-title small"><span class="mark">ОФОРМЛЕННЯ</span></h2>
+				<p class="muted hint">
+					так виглядатиме сторінка вашого лоту для інших. зміни кольорів застосуються після
+					збереження анкети.
+				</p>
+
+				<ThemeEditor
+					bind:theme
+					{background}
+					busy={bgBusy}
+					onupload={addBackground}
+					onremove={removeBackground}
+				/>
 			</section>
+
+			{#if viewLot}
+				<ThemeScope {theme} {background}>
+					<section class="card">
+						<LotView lot={viewLot} />
+					</section>
+				</ThemeScope>
+			{/if}
 		{/if}
 
 		{#if editing || !exists}

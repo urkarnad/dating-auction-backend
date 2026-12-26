@@ -6,6 +6,7 @@ urlpatterns = [
     path('', views.HomePage.as_view(), name='homepage'),
     path('mylot/', views.MyLot.as_view(), name='my_lot'),
     path('mylot/upload-photo/', views.UploadLotPhoto.as_view(), name='upload_lot_photo'),
+    path('mylot/background/', views.LotBackground.as_view(), name='lot_background'),
     path('lots/<int:pk>/', views.LotDetail.as_view(), name='lot_detail'),
     path('contacts/', views.Feedback.as_view(), name='feedback'),
     path('profile/', views.Profile.as_view(), name='profile'),

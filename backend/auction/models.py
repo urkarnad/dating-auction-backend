@@ -33,6 +33,11 @@ class Lot(models.Model):
     display_first_name = models.CharField(max_length=150, blank=True)
     display_last_name = models.CharField(max_length=150, blank=True)
 
+    # Look of the lot page. Only ever holds values the serializer has validated
+    # against an allowlist — never user-authored CSS or markup.
+    theme = models.JSONField(default=dict, blank=True)
+    background_image = models.ImageField(upload_to='lot_backgrounds/', null=True, blank=True)
+
     @property
     def first_name(self):
         return self.display_first_name or self.user.first_name

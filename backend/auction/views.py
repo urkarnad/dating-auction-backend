@@ -195,6 +195,58 @@ class MyLot(NotBannedMixin, APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+class LotBackground(NotBannedMixin, APIView):
+    """Фонове зображення сторінки лоту."""
+
+    MAX_BYTES = 5 * 1024 * 1024
+
+    def post(self, request):
+        my_lot = Lot.objects.filter(user=request.user).first()
+
+        if not my_lot:
+            return Response(
+                {"detail": "спочатку створіть лот."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        image = request.FILES.get('background')
+
+        if not image:
+            return Response(
+                {"detail": "зображення не надано."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if image.size > self.MAX_BYTES:
+            return Response(
+                {"detail": "максимальний розмір фону — 5 МБ."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        my_lot.background_image = image
+        my_lot.save()
+
+        url = my_lot.background_image.url
+
+        return Response(
+            {"background_image": request.build_absolute_uri(url)},
+            status=status.HTTP_201_CREATED
+        )
+
+    def delete(self, request):
+        my_lot = Lot.objects.filter(user=request.user).first()
+
+        if not my_lot:
+            return Response(
+                {"detail": "лот не знайдено."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        my_lot.background_image.delete(save=True)
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class UploadLotPhoto(NotBannedMixin, APIView):
     # permission_classes = [IsAuthenticated], це перекриває Mixin
 

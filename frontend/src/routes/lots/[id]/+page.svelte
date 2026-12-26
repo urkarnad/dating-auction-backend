@@ -5,6 +5,7 @@
 	import type { Lot, LotComment } from '$lib/api/types';
 	import Comment from '$lib/components/Comment.svelte';
 	import LotView from '$lib/components/LotView.svelte';
+	import ThemeScope from '$lib/components/ThemeScope.svelte';
 
 	const id = $derived(page.params.id ?? '');
 
@@ -106,7 +107,7 @@
 {:else if !lot}
 	<p class="notice">лот не знайдено</p>
 {:else}
-	<div class="stack">
+	<ThemeScope theme={lot.theme} background={lot.background_image}>
 		<section class="card title-card">
 			<h1 class="section-title">
 				<span class="mark">ЛОТ #{lot.lot_number ?? lot.id}</span>
@@ -168,7 +169,7 @@
 				</button>
 			</form>
 		</section>
-	</div>
+	</ThemeScope>
 {/if}
 
 <style>
