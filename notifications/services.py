@@ -127,8 +127,6 @@ class NotificationService:
         return message
 
     def notify_bid_overbid_sync(self, previous_bid, new_bid, lot) -> bool:
-        import asyncio
-
         try:
             loop = asyncio.new_event_loop()
             asyncio.set_event_loop(loop)
