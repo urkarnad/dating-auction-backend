@@ -55,6 +55,10 @@ export type Lot = {
 	comments?: LotComment[];
 	theme?: LotTheme | null;
 	background_image?: string | null;
+	auction_ended?: boolean;
+	winner_name?: string | null;
+	// only present for the winner
+	payment?: { amount: number; code: string; url: string; is_paid: boolean } | null;
 };
 
 export type Bid = {

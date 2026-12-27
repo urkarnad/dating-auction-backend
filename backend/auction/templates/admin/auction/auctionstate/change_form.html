@@ -1,0 +1,14 @@
+{% extends "admin/change_form.html" %}
+
+{% block submit_buttons_bottom %}
+<div class="submit-row">
+  <input type="submit" value="Зберегти" class="default" name="_continue">
+  {% if original.ended_at %}
+    <input type="submit" value="Відновити ставки" name="_resume"
+           onclick="return confirm('Знову дозволити ставки?')">
+  {% else %}
+    <input type="submit" value="Завершити аукціон" name="_end"
+           onclick="return confirm('Завершити аукціон? Ставки буде зупинено, а переможці отримають повідомлення про оплату.')">
+  {% endif %}
+</div>
+{% endblock %}

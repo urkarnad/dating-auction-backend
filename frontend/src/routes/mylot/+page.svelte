@@ -315,6 +315,13 @@
 			{/if}
 		</section>
 
+		{#if exists && lot?.auction_ended}
+			<section class="card">
+				<strong>Аукціон завершено.</strong>
+				{lot.winner_name ? `Переможець: ${lot.winner_name}, ${lot.last_bet} грн` : 'Ставок на ваш лот не було.'}
+			</section>
+		{/if}
+
 		{#if exists && viewLot && !editing}
 			<ThemeScope {theme} {background}>
 				<section class="card">

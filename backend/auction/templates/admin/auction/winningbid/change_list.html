@@ -1,0 +1,9 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools %}
+<form method="post" action="{% url 'admin:auction_check_payments' %}" style="margin-bottom: 12px">
+  {% csrf_token %}
+  <input type="submit" value="Перевірити оплати зараз">
+</form>
+{{ block.super }}
+{% endblock %}

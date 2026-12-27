@@ -8,7 +8,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.pagination import PageNumberPagination
 
-from auction.models import Lot, Complaints, Faculty, Major, Role, Bid, Comment, Themes
+from auction.models import Lot, Complaints, Faculty, Major, Role, Bid, Comment, Themes, AuctionState
+from auction.results import lot_result
 from auction.serializers import LotSerializer, BidSerializer, CommentSerializer, ComplaintsSerializer, \
     FacultySerializer, MajorSerializer, RoleSerializer, MyLotSerializer, ThemesSerializer
 from backend.notifications.services import notification_service
@@ -91,6 +92,7 @@ class MyLot(NotBannedMixin, APIView):
 
         lot_serializer = LotSerializer(my_lot, context={'request': request})
         data['comments'] = lot_serializer.data.get('comments', [])
+        data.update(lot_result(my_lot, user))
         return Response(data)
 
     def post(self, request):
@@ -371,7 +373,7 @@ class LotDetail(NotBannedMixin, APIView):
     def get(self, request, pk):
         lot = self.get_object(pk)
         serializer = LotSerializer(lot)
-        return Response(serializer.data)
+        return Response({**serializer.data, **lot_result(lot, request.user)})
 
     def post(self, request, pk):
         lot = self.get_object(pk)
@@ -422,7 +424,13 @@ class LotDetail(NotBannedMixin, APIView):
         if amount:
             # Lock the lot so simultaneous bids are checked one after another, each
             # against the latest last_bet. If anything fails, nothing is saved.
+            AuctionState.load()
             with transaction.atomic():
+                if AuctionState.objects.select_for_update().get(pk=1).ended_at:
+                    return Response(
+                        {"detail": "аукціон завершено, ставки більше не приймаються."},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
                 lot = get_object_or_404(Lot.objects.select_for_update(), pk=lot.pk)
 
                 # for discord
@@ -617,6 +625,7 @@ class MyBids(NotBannedMixin, APIView):
         elif status_filter == "active":
             bids = bids.filter(is_overbid=False)
 
+        ended = AuctionState.load().ended_at is not None
         data = []
         for bid in bids:
             data.append({
@@ -625,6 +634,8 @@ class MyBids(NotBannedMixin, APIView):
                 'created_at': bid.created_at,
                 'is_overbid': bid.is_overbid,
                 'is_cancelled': bid.is_cancelled,
+                'auction_ended': ended,
+                'is_paid': bid.paid_at is not None,
                 'lot': bid.lot.id,
                 'lot_info': {
                     'id': bid.lot.id,

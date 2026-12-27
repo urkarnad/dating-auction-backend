@@ -2,7 +2,8 @@ from functools import partial
 
 from django.db import transaction
 
-from auction.models import Bid, Lot
+from auction.models import AuctionState, Bid, Lot
+from auction.results import notify_winners_later
 from backend.notifications.services import notification_service
 
 
@@ -25,5 +26,7 @@ def cancel_bids_of(user):
             lot.save(update_fields=['last_bet'])
 
             # they were told they had been outbid, so tell them they are back in the lead
-            if leader and leader.is_overbid:
+            if leader and leader.is_overbid and AuctionState.load().ended_at:
+                notify_winners_later([leader.pk])
+            elif leader and leader.is_overbid:
                 transaction.on_commit(partial(notification_service.notify_leading_again_sync, leader, lot))

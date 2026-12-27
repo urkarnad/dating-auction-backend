@@ -220,3 +220,6 @@ DISCORD_BOT_TOKEN = os.getenv('DISCORD_BOT_TOKEN')
 DISCORD_CLIENT_ID = os.getenv('DISCORD_CLIENT_ID')
 DISCORD_CLIENT_SECRET = os.getenv('DISCORD_CLIENT_SECRET')
 DISCORD_GUILD_ID = os.getenv('DISCORD_GUILD_ID')
+
+# Reads payments for won lots, see auction/payments.py. Without it payments are marked by hand.
+MONOBANK_TOKEN = os.getenv('MONOBANK_TOKEN', '').strip()

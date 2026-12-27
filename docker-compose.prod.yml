@@ -46,6 +46,13 @@ services:
       backend:
         condition: service_started
 
+  payments:
+    <<: *backend
+    command: ["python", "manage.py", "check_payments", "--watch"]
+    depends_on:
+      backend:
+        condition: service_started
+
   web:
     build:
       context: ./frontend

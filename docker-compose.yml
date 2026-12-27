@@ -65,5 +65,22 @@ services:
       - .:/app
     command: ["python", "run_discord_bot.py"]
 
+  # looks for payments every two minutes; does nothing until MONOBANK_TOKEN is set and the auction is over
+  payments:
+    image: dating-auction-backend:local
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      PYTHONUNBUFFERED: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    volumes:
+      - .:/app
+    command: ["python", "manage.py", "check_payments", "--watch"]
+
 volumes:
   postgres_data:

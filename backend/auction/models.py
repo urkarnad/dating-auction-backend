@@ -1,3 +1,4 @@
+from django.core.validators import RegexValidator
 from django.db import models
 from django.utils import timezone
 
@@ -59,8 +60,62 @@ class Bid(models.Model):
     is_overbid = models.BooleanField(default=False)
     is_cancelled = models.BooleanField(default=False)  # the bidder was banned, see bans.py
 
+    # used once the auction is over and this is the winning bid, see results.py
+    paid_at = models.DateTimeField(null=True, blank=True)
+    winner_notified_at = models.DateTimeField(null=True, blank=True)
+
     class Meta:
         ordering = ['-created_at']
+
+
+class WinningBid(Bid):
+    """The same bids, as a separate payments list in the admin panel."""
+    class Meta:
+        proxy = True
+        ordering = ['lot_id']
+        verbose_name = 'winning bid'
+
+
+class AuctionState(models.Model):
+    """A single row describing the auction as a whole."""
+    ended_at = models.DateTimeField(null=True, blank=True, editable=False)
+    jar_url = models.URLField(
+        'посилання на банку', blank=True,
+        validators=[RegexValidator(
+            r'^https://send\.monobank\.ua/jar/\w+$',
+            'Посилання має виглядати як https://send.monobank.ua/jar/...',
+            code='jar_url',  # the default code would swap in Django's own message
+        )],
+    )
+
+    # the bank's internal id of that jar, see payments.py
+    jar_id = models.CharField(max_length=64, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = verbose_name_plural = 'auction'
+
+    def __str__(self):
+        return 'Аукціон'
+
+    @classmethod
+    def load(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class Payment(models.Model):
+    """Money that arrived in the jar, see payments.py."""
+    external_id = models.CharField(max_length=64, unique=True)
+    amount = models.PositiveBigIntegerField()  # kopecks
+    comment = models.TextField(blank=True)
+    description = models.TextField(blank=True)
+    received_at = models.DateTimeField()
+    bid = models.ForeignKey(Bid, on_delete=models.SET_NULL, null=True, blank=True, related_name='payments')
+
+    class Meta:
+        ordering = ['-received_at']
+
+    def __str__(self):
+        return f'{self.amount / 100:.2f} грн'
 
 
 class Comment(models.Model):

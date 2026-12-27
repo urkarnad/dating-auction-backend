@@ -143,6 +143,33 @@
 			</div>
 		</section>
 
+		{#if lot.auction_ended}
+			<section class="card result">
+				<h2 class="section-title"><span class="mark">АУКЦІОН ЗАВЕРШЕНО</span></h2>
+
+				{#if lot.payment}
+					{#if lot.payment.is_paid}
+						<p>Ви виграли цей лот. Оплату отримано, дякуємо!</p>
+					{:else}
+						<p>Вітаємо, ви виграли цей лот! До сплати: <strong>не менше {lot.payment.amount} грн</strong>. Більше можна, менше не зарахується.</p>
+						<div class="important">
+							<strong>Дуже важливо: напишіть у коментарі до платежу код</strong>
+							<strong class="code">{lot.payment.code}</strong>
+							<span>Без нього нам буде важко вас ідентифікувати, і оплату доведеться шукати вручну.</span>
+						</div>
+						{#if lot.payment.url}
+							<a class="btn" href={lot.payment.url} target="_blank" rel="noopener noreferrer">оплатити на банку</a>
+						{:else}
+							<p class="muted">Посилання на оплату з'явиться тут згодом.</p>
+						{/if}
+						<p class="muted">Коли оплату буде підтверджено, це з'явиться тут. Якщо ви забули вказати код, <a href="/contacts">напишіть нам</a>.</p>
+					{/if}
+				{:else}
+					<p>{lot.winner_name ? `Переможець: ${lot.winner_name}, ${lot.last_bet} грн` : 'Ставок на цей лот не було.'}</p>
+				{/if}
+			</section>
+		{/if}
+
 		<section class="card">
 			<LotView {lot} />
 		</section>
@@ -160,7 +187,11 @@
 
 			<form id="bid-form" onsubmit={submit}>
 				<h3 class="form-title">
-					{replyTo ? 'Відповісти на коментар' : 'Залишити коментар або зробити ставку'}
+					{replyTo
+						? 'Відповісти на коментар'
+						: lot.auction_ended
+							? 'Залишити коментар'
+							: 'Залишити коментар або зробити ставку'}
 				</h3>
 
 				{#if replyTo}
@@ -168,7 +199,7 @@
 						відповідь для <strong>{replyTo.user_name ?? 'Користувач'}</strong>
 						<button type="button" class="cancel" onclick={() => (replyTo = null)}>скасувати</button>
 					</p>
-				{:else}
+				{:else if !lot.auction_ended}
 					<input
 						class="field"
 						type="number"
@@ -183,7 +214,11 @@
 					class="field area"
 					bind:value={text}
 					rows="4"
-					placeholder={replyTo ? 'ваша відповідь' : "ваш коментар (необов'язково, якщо є ставка)"}
+					placeholder={replyTo
+						? 'ваша відповідь'
+						: lot.auction_ended
+							? 'ваш коментар'
+							: "ваш коментар (необов'язково, якщо є ставка)"}
 				></textarea>
 
 				{#if notice}
@@ -208,6 +243,34 @@
 
 	.title-card .section-title {
 		text-transform: none;
+	}
+
+	.result p {
+		margin: 14px 0 0;
+	}
+
+	.result .btn {
+		margin-top: 16px;
+	}
+
+	.important {
+		display: grid;
+		justify-items: start;
+		gap: 10px;
+		margin-top: 16px;
+		padding: 16px;
+		border: var(--border);
+		border-radius: var(--radius);
+		background: var(--sunken);
+	}
+
+	.code {
+		padding: 6px 14px;
+		border: var(--border);
+		border-radius: 6px;
+		background: var(--surface);
+		font-size: 24px;
+		user-select: all;
 	}
 
 	.lot-actions {

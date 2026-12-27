@@ -134,8 +134,24 @@ class NotificationService:
         user, message = await sync_to_async(build)()
         return await self._deliver(user, message, lot, 'Твоя ставка знову лідирує')
 
-    async def _deliver(self, user, message, lot, subject) -> bool:
+    async def notify_winner(self, bid, lot, code) -> bool:
+        def build():
+            lot_name = f"{lot.first_name} {lot.last_name}".strip()
+            return bid.user, (
+                f"Вітаємо! Ви виграли лот {lot_name} зі ставкою {bid.amount} грн.\n\n"
+                f"До сплати не менше {bid.amount} грн, більше можна. Посилання на оплату є на сторінці лота.\n\n"
+                f"ДУЖЕ ВАЖЛИВО: у коментарі до платежу напишіть код {code}. "
+                "Без нього нам буде важко зрозуміти, що платили саме ви."
+            )
+
+        user, message = await sync_to_async(build)()
+        return await self._deliver(user, message, lot, 'Ви виграли лот на аукціоні', always_email=True)
+
+    async def _deliver(self, user, message, lot, subject, always_email=False) -> bool:
         enabled_channels = self.get_enabled_channels(user)
+        # winners owe money, so they get the email even without a subscription
+        if always_email and settings.EMAIL_HOST and 'email' not in enabled_channels:
+            enabled_channels.append('email')
         if not enabled_channels:
             logger.info(f"No notification channels enabled for user {user.id}")
             return False
@@ -193,6 +209,13 @@ class NotificationService:
             return async_to_sync(self.notify_bid_overbid)(previous_bid, new_bid, lot)
         except Exception as e:
             logger.error(f"Error in notify_bid_overbid_sync: {e}")
+            return False
+
+    def notify_winner_sync(self, bid, lot, code) -> bool:
+        try:
+            return async_to_sync(self.notify_winner)(bid, lot, code)
+        except Exception as e:
+            logger.error(f"Error in notify_winner_sync: {e}")
             return False
 
     def notify_leading_again_sync(self, bid, lot) -> bool:

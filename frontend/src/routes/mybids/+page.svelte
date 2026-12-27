@@ -9,6 +9,8 @@
 		created_at: string;
 		is_overbid?: boolean;
 		is_cancelled?: boolean;
+		auction_ended?: boolean;
+		is_paid?: boolean;
 		lot_info?: {
 			lot_number?: number;
 			first_name: string;
@@ -38,6 +40,13 @@
 		} finally {
 			loading = false;
 		}
+	}
+
+	function statusOf(bid: MyBid) {
+		if (bid.is_cancelled) return 'ставку скасовано';
+		if (bid.is_overbid) return 'ставку перебито';
+		if (!bid.auction_ended) return 'ставка лідирує';
+		return bid.is_paid ? 'перемога, оплачено' : 'перемога, очікує оплати';
 	}
 
 	function formatDate(value: string) {
@@ -77,7 +86,7 @@
 						</a>
 
 						<span class="badge" class:lost={bid.is_overbid}>
-							{bid.is_cancelled ? 'ставку скасовано' : bid.is_overbid ? 'ставку перебито' : 'ставка лідирує'}
+							{statusOf(bid)}
 						</span>
 					</div>
 
