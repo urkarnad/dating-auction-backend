@@ -76,7 +76,8 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CustomUser
-        fields = '__all__'
+        # never '__all__': that would let anyone register with is_superuser=true
+        fields = ["email", "first_name", "last_name", "password", "confirm_password"]
 
     def validate_email(self, value):
         if not value.endswith("@ukma.edu.ua"):
