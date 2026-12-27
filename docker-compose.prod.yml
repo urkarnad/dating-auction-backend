@@ -1,0 +1,69 @@
+# Production: docker compose -f docker-compose.prod.yml up -d --build
+# Separate project name, so it never shares containers or data with the development setup
+name: dating-auction-prod
+
+x-backend: &backend
+  image: dating-auction-backend:prod
+  env_file: .env
+  environment: &backend-env
+    DEBUG: "False"
+    SITE_URL: ${SITE_URL:?set SITE_URL in .env}
+    API_URL: ${API_URL:?set API_URL in .env}
+    DB_HOST: db
+    DB_PORT: 5432
+    DISCORD_BOT_URL: http://discord_bot:5005
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    <<: *backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+
+  discord_bot:
+    <<: *backend
+    command: ["python", "run_discord_bot.py"]
+    depends_on:
+      backend:
+        condition: service_started
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        VITE_API_URL: ${API_URL}
+    environment:
+      SITE_URL: ${SITE_URL}
+      API_URL: ${API_URL}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  caddy_data:

@@ -113,7 +113,20 @@ Set these in `.env` on the server; nothing in the code needs changing:
 
 - Azure app, redirect URI: `<API_URL>/auth/complete/azuread-tenant-oauth2/`
 - Discord app, redirect: `<SITE_URL>/discord/callback`
+
+Point both domains at the server, open ports 80 and 443, then run:
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml exec backend python manage.py createsuperuser
+```
+
+This runs the backend with gunicorn and serves the built site through Caddy, which gets the HTTPS certificates itself. The database is separate from the development one. Run the first command again after every update.
+
+If you host it some other way:
+
 - A proxy in front of the backend must pass the original `Host` header.
+- Run `python manage.py collectstatic` so the admin panel has its styles.
 - The frontend takes `VITE_API_URL` when it is **built**: Docker Compose fills it from `API_URL`, otherwise set it in `frontend/.env`. Rebuild after changing it.
 
 ### Useful pages

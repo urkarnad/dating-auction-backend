@@ -24,3 +24,5 @@ cloudinary
 django-cloudinary-storage
 
 discord.py
+
+whitenoise==6.12.0

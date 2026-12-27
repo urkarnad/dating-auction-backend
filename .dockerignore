@@ -15,4 +15,5 @@ frontend/node_modules
 .env
 *.sqlite3
 media/
+backend/staticfiles/
 README.md
