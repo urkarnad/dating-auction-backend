@@ -5,6 +5,7 @@ from rest_framework import serializers
 from rest_framework.validators import UniqueTogetherValidator, UniqueValidator
 
 from backend.user.models import Year, Gender, UserPhotos
+from backend.user.social_links import validate_social_link
 from .models import (
     Role, Faculty, Major, Lot, Bid, Comment, Themes, Complaints
 )
@@ -192,6 +193,15 @@ class MyLotSerializer(serializers.Serializer):
 
     theme = serializers.JSONField(required=False)
     background_image = serializers.SerializerMethodField(read_only=True)
+
+    def validate_soundcloud_url(self, value):
+        return validate_social_link('SoundCloud', value)
+
+    def validate_instagram_url(self, value):
+        return validate_social_link('Instagram', value)
+
+    def validate_facebook_url(self, value):
+        return validate_social_link('Facebook', value)
 
     def validate_theme(self, value):
         return clean_theme(value)

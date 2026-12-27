@@ -2,6 +2,7 @@ from django.contrib.auth import authenticate
 from rest_framework import serializers
 from .models import Year, Gender, CustomUser
 from auction.models import Role, Faculty, Major
+from backend.user.social_links import validate_social_link
 
 
 class YearSerializer(serializers.ModelSerializer):
@@ -46,6 +47,15 @@ class CustomUserSerializer(serializers.ModelSerializer):
                 return request.build_absolute_uri(obj.profile_pic.url)
             return obj.profile_pic.url
         return None
+
+    def validate_soundcloud(self, value):
+        return validate_social_link('SoundCloud', value)
+
+    def validate_instagram(self, value):
+        return validate_social_link('Instagram', value)
+
+    def validate_facebook(self, value):
+        return validate_social_link('Facebook', value)
 
     def validate_first_name(self, value):
         v = (value or "").strip()
