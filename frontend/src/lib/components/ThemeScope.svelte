@@ -116,14 +116,20 @@
 		background-size: 28px 28px;
 	}
 
-	.pattern-hearts {
-		background-image: radial-gradient(circle at 50% 60%, currentColor 3px, transparent 3.5px);
-		background-size: 26px 26px;
+	/* the logo's pixel heart as a mask, so it takes the lot's own text colour like the other patterns */
+	.pattern-hearts::before {
+		--heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' shape-rendering='crispEdges'%3E%3Cpath d='M11 10h2v1h-2zM16 10h2v1h-2zM10 11h4v1h-4zM15 11h4v1h-4zM9 12h11v3h-11zM10 15h9v1h-9zM11 16h7v1h-7zM12 17h5v1h-5zM13 18h3v1h-3zM14 19h1v1h-1z'/%3E%3C/svg%3E");
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: currentColor;
+		-webkit-mask: var(--heart) 0 0 / 30px 30px;
+		mask: var(--heart) 0 0 / 30px 30px;
+		pointer-events: none;
 	}
 
 	.pattern-dots,
-	.pattern-grid,
-	.pattern-hearts {
+	.pattern-grid {
 		background-blend-mode: normal;
 	}
 
