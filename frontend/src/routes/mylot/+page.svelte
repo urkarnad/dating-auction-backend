@@ -9,6 +9,8 @@
 		uploadLotBackground,
 		uploadLotPhoto
 	} from '$lib/api/lots';
+	import { ApiError } from '$lib/api/client';
+	import { getCurrentUser } from '$lib/api/user';
 	import { getFaculties, getGenders, getMajors, getRoles, getYears } from '$lib/api/filters';
 	import { photoUrl, type Gender, type Lot, type LotComment, type Named, type Year } from '$lib/api/types';
 	import Comment from '$lib/components/Comment.svelte';
@@ -46,6 +48,13 @@
 		soundcloud_url: '',
 		facebook_url: '',
 		instagram_url: ''
+	};
+
+	// fields the profile names differently from the lot
+	const PROFILE_KEYS: Partial<Record<keyof LotForm, string>> = {
+		soundcloud_url: 'soundcloud',
+		facebook_url: 'facebook',
+		instagram_url: 'instagram'
 	};
 
 	let lot = $state<Lot | null>(null);
@@ -128,18 +137,34 @@
 			theme = data.theme ?? {};
 			background = data.background_image ?? null;
 
-			const raw = data as unknown as Record<string, unknown>;
-			for (const key of Object.keys(EMPTY) as (keyof LotForm)[]) {
-				const value = raw[key];
-				form[key] = value === null || value === undefined ? '' : String(value);
-			}
+			fillForm(data);
 		} catch (e) {
-			// 404 simply means the lot has not been created yet
 			exists = false;
 			lot = null;
-			console.error(e);
+
+			// 404 simply means the lot has not been created yet
+			if (e instanceof ApiError && e.status === 404) await prefillFromProfile();
+			else console.error(e);
 		} finally {
 			loading = false;
+		}
+	}
+
+	function fillForm(source: object, keys: Partial<Record<keyof LotForm, string>> = {}) {
+		const raw = source as Record<string, unknown>;
+		for (const key of Object.keys(EMPTY) as (keyof LotForm)[]) {
+			const value = raw[keys[key] ?? key];
+			form[key] = value === null || value === undefined ? '' : String(value);
+		}
+	}
+
+	// saving the lot writes these fields back to the profile, so a blank form would erase them
+	async function prefillFromProfile() {
+		try {
+			fillForm(await getCurrentUser(), PROFILE_KEYS);
+		} catch (e) {
+			notice = 'Не вдалося підтягнути дані з профілю. Оновіть сторінку.';
+			console.error(e);
 		}
 	}
 
