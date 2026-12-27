@@ -2,12 +2,12 @@
 	<h1 class="section-title"><span class="mark">ПРАВИЛА</span></h1>
 
 	<ol class="rules">
-		<li>Участь доступна лише студентам НаУКМА з корпоративною поштою <strong>@ukma.edu.ua</strong>.</li>
-		<li>Кожен учасник може виставити <strong>один лот</strong> — власну анкету.</li>
-		<li>Мінімальний крок ставки — <strong>10 грн</strong>, максимальна ставка — <strong>10000 грн</strong>.</li>
-		<li>Ставку не можна скасувати. Нова ставка перебиває попередню.</li>
-		<li>Коментарі мають лишатися поважними. Скарги розглядає організатор.</li>
-		<li>Переможець ставки домовляється про побачення з власником лоту напряму.</li>
+		<li><span>Участь доступна лише студентам НаУКМА з корпоративною поштою <strong>@ukma.edu.ua</strong>.</span></li>
+		<li><span>Кожен учасник може виставити <strong>один лот</strong> — власну анкету.</span></li>
+		<li><span>Мінімальний крок ставки — <strong>10 грн</strong>, максимальна ставка — <strong>10000 грн</strong>.</span></li>
+		<li><span>Ставку не можна скасувати. Нова ставка перебиває попередню.</span></li>
+		<li><span>Коментарі мають лишатися поважними. Скарги розглядає організатор.</span></li>
+		<li><span>Переможець ставки домовляється про побачення з власником лоту напряму.</span></li>
 	</ol>
 
 	<p class="muted">
@@ -30,9 +30,10 @@
 	li {
 		counter-increment: rule;
 		display: grid;
-		/* fixed number column keeps wrapped lines flush instead of drifting under the badge */
+		/* the text sits in one <span>: loose text and <strong> would each become a grid cell.
+		   Fixed number column keeps wrapped lines flush instead of drifting under the badge */
 		grid-template-columns: 40px minmax(0, 1fr);
-		align-items: start;
+		align-items: center;
 		gap: 16px;
 		padding: 18px 22px;
 		background: var(--surface);
@@ -69,8 +70,6 @@
 		box-shadow: var(--shadow-sm);
 		font-size: 16px;
 		font-weight: 800;
-		/* nudge onto the first text line */
-		margin-top: -2px;
 	}
 
 	a {

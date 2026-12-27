@@ -2,8 +2,8 @@
 	<svg class="heart" viewBox="0 0 11 10" aria-hidden="true">
 		<!-- pixel heart: each unit is one 1x1 cell -->
 		<g fill="currentColor">
-			<rect x="4" y="0" width="3" height="1" />
-			<rect x="3" y="1" width="5" height="1" />
+			<rect x="2" y="0" width="2" height="1" /><rect x="7" y="0" width="2" height="1" />
+			<rect x="1" y="1" width="4" height="1" /><rect x="6" y="1" width="4" height="1" />
 			<rect x="0" y="2" width="11" height="3" />
 			<rect x="1" y="5" width="9" height="1" />
 			<rect x="2" y="6" width="7" height="1" />
@@ -23,8 +23,9 @@
 	}
 
 	.heart {
-		width: 28px;
-		height: 25px;
+		/* whole multiples of the 11x10 grid keep every pixel the same size */
+		width: 33px;
+		height: 30px;
 		color: var(--pink);
 		shape-rendering: crispEdges;
 		flex: none;

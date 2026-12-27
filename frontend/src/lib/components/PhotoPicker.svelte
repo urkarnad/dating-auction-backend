@@ -74,8 +74,14 @@
 		object-fit: cover;
 	}
 
+	/* the column is narrower than both buttons together, so let them stack */
 	.actions {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 12px;
+	}
+
+	.actions .btn {
+		flex: 1 1 auto;
 	}
 </style>
