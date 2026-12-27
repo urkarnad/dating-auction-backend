@@ -101,6 +101,21 @@ Migrations run automatically when the backend starts. To run without the Discord
 - Connect to the Docker database from your computer: `localhost:5433`.
 - After changing `requirements.txt` or `package.json`, run `docker compose up --build` again.
 
+### Addresses for a deploy
+
+Set these in `.env` on the server; nothing in the code needs changing:
+
+| Variable | Example |
+|---|---|
+| `SITE_URL` | `https://auction.example.com` |
+| `API_URL` | `https://api.auction.example.com` |
+| `DEBUG` | `False` |
+
+- Azure app, redirect URI: `<API_URL>/auth/complete/azuread-tenant-oauth2/`
+- Discord app, redirect: `<SITE_URL>/discord/callback`
+- A proxy in front of the backend must pass the original `Host` header.
+- The frontend takes `VITE_API_URL` when it is **built**: Docker Compose fills it from `API_URL`, otherwise set it in `frontend/.env`. Rebuild after changing it.
+
 ### Useful pages
 
 - Website: http://localhost:3000

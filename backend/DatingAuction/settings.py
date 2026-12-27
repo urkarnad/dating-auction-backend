@@ -1,5 +1,6 @@
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 from dotenv import load_dotenv
 import os
 
@@ -14,14 +15,19 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 # SECURITY WARNING
 DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
-# Public address of the website; the only thing to change for redirects after a deploy
-FRONTEND_URL = os.getenv('SITE_URL', 'http://localhost:3000').rstrip('/')
+# Public addresses of the website and of this backend. Allowed hosts, CORS, CSRF, cookies
+# and login redirects all follow from these two, so a deploy only changes .env.
+FRONTEND_URL = (os.getenv('SITE_URL') or 'http://localhost:3000').rstrip('/')
+API_URL = (os.getenv('API_URL') or 'http://localhost:8000').rstrip('/')
+API_IS_HTTPS = urlsplit(API_URL).scheme == 'https'
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
-SOCIAL_AUTH_REDIRECT_IS_HTTPS = False
+ALLOWED_HOSTS = list({urlsplit(API_URL).hostname, "localhost", "127.0.0.1"})
 
-SOCIAL_AUTH_AZUREAD_TENANT_OAUTH2_REDIRECT_URI = "http://localhost:8000/auth/complete/azuread-tenant-oauth2/"
-#http://localhost:8000/auth/login/azuread-tenant-oauth2/
+# Microsoft returns to <API_URL>/auth/complete/azuread-tenant-oauth2/. The host comes from the
+# request; behind an HTTPS proxy Django itself only sees http, hence the explicit flag.
+SOCIAL_AUTH_REDIRECT_IS_HTTPS = API_IS_HTTPS
+SESSION_COOKIE_SECURE = API_IS_HTTPS
+CSRF_COOKIE_SECURE = API_IS_HTTPS
 
 
 INSTALLED_APPS = [
@@ -168,16 +174,11 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 AUTH_USER_MODEL = "user.CustomUser"
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-]
+CORS_ALLOWED_ORIGINS = [FRONTEND_URL]
 
 CORS_ALLOW_CREDENTIALS = True
 
-CSRF_TRUSTED_ORIGINS = [
-    "http://localhost:3000",
-    "http://localhost:8000",
-]
+CSRF_TRUSTED_ORIGINS = [FRONTEND_URL, API_URL]
 
 LOGGING = {
     'version': 1,
