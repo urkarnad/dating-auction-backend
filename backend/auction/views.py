@@ -117,7 +117,7 @@ class MyLot(NotBannedMixin, APIView):
             actual_parent_id = None
             if parent_id:
                 try:
-                    parent_comment = Comment.objects.get(id=parent_id, lot=my_lot)
+                    parent_comment = Comment.objects.get(id=parent_id, is_deleted=False, lot=my_lot)
                     if parent_comment.parent_id is not None:
                         actual_parent_id = parent_comment.parent_id
                         replied_to_user = parent_comment.user
@@ -383,7 +383,7 @@ class LotDetail(NotBannedMixin, APIView):
 
         if parent_id:
             try:
-                parent_comment = Comment.objects.get(id=parent_id, lot=lot)
+                parent_comment = Comment.objects.get(id=parent_id, is_deleted=False, lot=lot)
 
                 if parent_comment.parent_id is not None:
                     actual_parent_id = parent_comment.parent_id
@@ -485,6 +485,36 @@ class LotDetail(NotBannedMixin, APIView):
                 status=status.HTTP_403_FORBIDDEN
             )
         lot.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CommentDetail(NotBannedMixin, APIView):
+    def delete(self, request, pk):
+        comment = get_object_or_404(Comment, pk=pk)
+
+        if request.user.is_staff or request.user.is_superuser:
+            if comment.bid_id:
+                # the bid still counts, so it has to stay visible; only the words go
+                comment.text = None
+                comment.save(update_fields=['text'])
+            else:
+                comment.delete()  # together with its replies, leaving no trace
+            return Response(status=status.HTTP_204_NO_CONTENT)
+
+        if comment.user_id != request.user.id:
+            return Response(
+                {"detail": "можна видалити лише власний коментар."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        if comment.bid_id:
+            return Response(
+                {"detail": "коментар зі ставкою не можна видалити."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        comment.text = None
+        comment.is_deleted = True
+        comment.save(update_fields=['text', 'is_deleted'])
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

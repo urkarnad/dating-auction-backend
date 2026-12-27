@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { addCommentOrBid, getLotById } from '$lib/api/lots';
+	import { addCommentOrBid, deleteLot, getLotById } from '$lib/api/lots';
 	import type { Lot, LotComment } from '$lib/api/types';
 	import Comment from '$lib/components/Comment.svelte';
 	import LotView from '$lib/components/LotView.svelte';
 	import ThemeScope from '$lib/components/ThemeScope.svelte';
+	import { auth } from '$lib/stores/auth.svelte';
 
 	const id = $derived(page.params.id ?? '');
 
@@ -18,6 +19,7 @@
 	let amount = $state('');
 	let replyTo = $state<LotComment | null>(null);
 	let submitting = $state(false);
+	let removing = $state(false);
 
 	const roots = $derived((lot?.comments ?? []).filter((c) => c.parent === null));
 	const minBid = $derived((lot?.last_bet ?? 0) + 10);
@@ -53,6 +55,23 @@
 		replyTo = comment;
 		amount = '';
 		document.getElementById('bid-form')?.scrollIntoView({ behavior: 'smooth' });
+	}
+
+	async function removeLot() {
+		if (!lot || !confirm(`Видалити лот #${lot.id} разом з усіма ставками й коментарями? Це не можна скасувати.`)) {
+			return;
+		}
+
+		removing = true;
+
+		try {
+			await deleteLot(lot.id);
+			await goto('/');
+		} catch (e) {
+			alert(e instanceof Error ? e.message : 'Не вдалося видалити лот');
+		} finally {
+			removing = false;
+		}
 	}
 
 	async function submit(event: SubmitEvent) {
@@ -114,7 +133,14 @@
 				<span class="who">- {lot.first_name} {lot.last_name}</span>
 			</h1>
 
-			<a href="/complaints?lot={lot.id}" class="btn btn-outline">поскаржитись</a>
+			<div class="lot-actions">
+				<a href="/complaints?lot={lot.id}" class="btn btn-outline">поскаржитись</a>
+				{#if auth.user?.is_staff}
+					<button type="button" class="btn btn-outline" disabled={removing} onclick={removeLot}>
+						{removing ? 'видалення...' : 'видалити лот'}
+					</button>
+				{/if}
+			</div>
 		</section>
 
 		<section class="card">
@@ -126,7 +152,7 @@
 
 			<div class="comments">
 				{#each roots as comment (comment.id)}
-					<Comment {comment} all={lot.comments ?? []} onreply={startReply} />
+					<Comment {comment} all={lot.comments ?? []} onreply={startReply} ondeleted={() => load(id)} />
 				{:else}
 					<p class="muted empty">ще немає ставок і коментарів</p>
 				{/each}
@@ -182,6 +208,12 @@
 
 	.title-card .section-title {
 		text-transform: none;
+	}
+
+	.lot-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
 	}
 
 	.who {

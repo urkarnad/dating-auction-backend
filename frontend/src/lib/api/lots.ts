@@ -32,6 +32,11 @@ export const addMyLotComment = (data: unknown) =>
 export const addCommentOrBid = (lotId: string | number, data: unknown) =>
 	request<unknown>(`/lots/${lotId}/`, { method: 'POST', body: data });
 
+export const deleteLot = (id: number) => request<null>(`/lots/${id}/`, { method: 'DELETE' });
+
+export const deleteComment = (id: number) =>
+	request<null>(`/comments/${id}/`, { method: 'DELETE' });
+
 export const uploadLotPhoto = (files: File | File[]) => {
 	const form = new FormData();
 	for (const file of Array.isArray(files) ? files : [files]) form.append('photo', file);

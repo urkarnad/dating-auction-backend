@@ -39,6 +39,17 @@ class UserAdminTests(TestCase):
         self.save(self.users[0])
         self.assertFalse(self.users[0].is_banned)
 
+    def test_site_shows_staff_status_but_cannot_change_it(self):
+        api = APIClient()
+        api.force_authenticate(self.users[0])
+        r = api.patch('/profile/', {'is_staff': True}, format='json')
+        self.assertEqual((r.status_code, r.data['is_staff']), (200, False))
+        self.users[0].refresh_from_db()
+        self.assertFalse(self.users[0].is_staff)
+
+        api.force_authenticate(User.objects.get(email='a@ukma.edu.ua'))
+        self.assertTrue(api.get('/profile/').data['is_staff'])
+
     def test_list_and_add_pages(self):
         self.assertContains(self.client.get('/admin/user/customuser/'), 'u0@ukma.edu.ua')
         self.assertEqual(self.client.get('/admin/user/customuser/add/').status_code, 200)

@@ -8,6 +8,7 @@ urlpatterns = [
     path('mylot/upload-photo/', views.UploadLotPhoto.as_view(), name='upload_lot_photo'),
     path('mylot/background/', views.LotBackground.as_view(), name='lot_background'),
     path('lots/<int:pk>/', views.LotDetail.as_view(), name='lot_detail'),
+    path('comments/<int:pk>/', views.CommentDetail.as_view(), name='comment'),
     path('contacts/', views.Feedback.as_view(), name='feedback'),
     path('profile/', views.Profile.as_view(), name='profile'),
     path('profile/upload-photo/', views.UploadProfilePhoto.as_view(), name='upload_profile_photo'),

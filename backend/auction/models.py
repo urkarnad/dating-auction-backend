@@ -70,6 +70,8 @@ class Comment(models.Model):
     bid = models.ForeignKey(Bid, on_delete=models.CASCADE, null=True, blank=True)
     parent = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True)
     lot = models.ForeignKey(Lot, on_delete=models.CASCADE)
+    # removed by its author: shown as a placeholder so the replies keep their place
+    is_deleted = models.BooleanField(default=False)
 
     class Meta:
         ordering = ['created_at']

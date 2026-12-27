@@ -36,10 +36,10 @@ class CustomUserSerializer(serializers.ModelSerializer):
             "created_at", "updated_at",
             "profile_pic",
             "facebook", "instagram", "discord_id", "soundcloud",
-            "email_notifications", "is_banned"
+            "email_notifications", "is_banned", "is_staff"
         ]
         # changed only through discord.py and email_notifications.py
-        read_only_fields = ["created_at", "updated_at", "discord_id", "email_notifications", "is_banned"]
+        read_only_fields = ["created_at", "updated_at", "discord_id", "email_notifications", "is_banned", "is_staff"]
 
     def get_profile_pic(self, obj):
         if obj.profile_pic:

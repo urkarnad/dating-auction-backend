@@ -480,7 +480,7 @@
 
 				<div class="comments">
 					{#each roots as comment (comment.id)}
-						<Comment {comment} all={lot?.comments ?? []} onreply={(c) => (replyTo = c)} />
+						<Comment {comment} all={lot?.comments ?? []} onreply={(c) => (replyTo = c)} ondeleted={load} />
 					{:else}
 						<p class="muted empty">ще немає ставок і коментарів</p>
 					{/each}

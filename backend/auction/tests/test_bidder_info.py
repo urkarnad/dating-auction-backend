@@ -38,8 +38,11 @@ class BidderInfoTests(TestCase):
         self.assertEqual(self.info(), "ФІ > ІПЗ > курс: 2")
         self.assertIn("Іван Петров (ФІ > ІПЗ > курс: 2)", self.message())
 
-        Lot.objects.create(user=self.bidder)
+        self.assertIsNone(LotSerializer(self.lot).data["comments"][0]["user_lot"])
+
+        own_lot = Lot.objects.create(user=self.bidder)
         self.assertIsNone(self.info())
+        self.assertEqual(LotSerializer(self.lot).data["comments"][0]["user_lot"], own_lot.id)
         self.assertNotIn("ФІ", self.message())
 
     def test_empty_profile(self):

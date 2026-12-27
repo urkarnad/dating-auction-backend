@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { API_URL } from '$lib/api/client';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
 	import Logo from './Logo.svelte';
@@ -30,6 +31,10 @@
 				{link.label}
 			</a>
 		{/each}
+
+		{#if auth.user?.is_staff}
+			<a href="{API_URL}/admin/" class="link" target="_blank" rel="noopener">адмінка</a>
+		{/if}
 
 		{#if auth.isAuthenticated}
 			<button type="button" class="link" onclick={() => auth.logout()}>вихід</button>

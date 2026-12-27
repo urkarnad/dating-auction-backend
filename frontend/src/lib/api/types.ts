@@ -14,6 +14,9 @@ export type LotComment = {
 	bid_cancelled?: boolean;
 	user_name: string | null;
 	user_info?: string | null;
+	user_lot?: number | null;
+	user_id?: number | null;
+	is_deleted?: boolean;
 	user_avatar: string | null;
 };
 
@@ -72,6 +75,7 @@ export type User = {
 	discord_id?: string | null;
 	email_notifications?: boolean;
 	is_banned?: boolean;
+	is_staff?: boolean;
 	email?: string;
 	description?: string | null;
 };
