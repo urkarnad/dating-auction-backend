@@ -7,12 +7,24 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
+from social_django.views import auth as social_auth
 from backend.DatingAuction import settings
 import logging
 
 from backend.user.serializers import RegisterSerializer, CustomUserSerializer, LoginSerializer
 
 logger = logging.getLogger(__name__)
+
+
+def fresh_social_login(request, backend):
+    """Start a Microsoft login from a clean session.
+
+    The admin panel keeps its user in the same session. With someone still signed in
+    there, social-auth would try to link the Microsoft account to them (or fail with
+    AuthAlreadyAssociated) instead of signing in.
+    """
+    logout(request)
+    return social_auth(request, backend)
 
 
 def auth_success(request):
