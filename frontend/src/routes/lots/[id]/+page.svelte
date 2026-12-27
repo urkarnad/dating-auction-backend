@@ -147,7 +147,7 @@
 						class="field"
 						type="number"
 						bind:value={amount}
-						min="0"
+						min={minBid}
 						max="10000"
 						placeholder="ставка від {minBid} грн (необов'язково)"
 					/>
