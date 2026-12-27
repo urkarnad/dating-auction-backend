@@ -11,6 +11,79 @@
 **Dating Auction Pro** — is an updated and improved version of the original project *Dating Auction by FiDo*. 
 The goal of this project is to create a more modern, convenient and interactive platform for an annual event.
 
+## Getting Started
+
+You need **Python 3.12**, **Node.js 20+** and **PostgreSQL**. Run every block from the root of the repository.
+
+### First-time setup
+
+1. Install the dependencies:
+
+   ```bash
+   python3.12 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   (cd frontend && npm install && cp .env.example .env)
+   ```
+
+2. Create the settings file with `cp .env.example .env`, then edit `.env`:
+   - `SECRET_KEY`: use a new random key, in single quotes. To generate one:
+     `python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"`
+   - `DB_NAME`, `DB_USER`, `DB_PASSWORD`: your PostgreSQL database and user
+   - `DB_HOST=127.0.0.1`
+   - `DISCORD_BOT_URL=http://localhost:5005`
+   - Azure, Cloudinary and Discord values: ask a teammate. Never commit `.env`.
+
+3. Create an empty PostgreSQL database with the name from `DB_NAME`, then create the tables and an admin account:
+
+   ```bash
+   source .venv/bin/activate
+   export PYTHONPATH="$PWD"
+   cd backend
+   python manage.py migrate
+   python manage.py createsuperuser
+   ```
+
+### Start the servers
+
+Use a separate terminal for each one.
+
+**Backend** (http://localhost:8000):
+
+```bash
+source .venv/bin/activate
+export PYTHONPATH="$PWD"
+cd backend
+python manage.py migrate
+python manage.py runserver
+```
+
+**Frontend** (http://localhost:3000):
+
+```bash
+cd frontend
+npm run dev
+```
+
+**Discord bot** (optional, sends bid notifications, port 5005):
+
+```bash
+source .venv/bin/activate
+export PYTHONPATH="$PWD"
+cd backend
+python run_discord_bot.py
+```
+
+To stop a server, press `Ctrl+C` in its terminal.
+
+### Useful pages
+
+- Website: http://localhost:3000
+- Admin panel: http://localhost:8000/admin/ (log in with your **email**). Add faculties, majors, roles, years and genders here, otherwise those lists on the website are empty.
+- API docs: http://localhost:8000/docs/
+
+---
+
 ## Features
 - **User Registration** - ability to registrate and take part in an auction.
 - **Create your own lot**
