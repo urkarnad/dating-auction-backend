@@ -76,6 +76,30 @@ python run_discord_bot.py
 
 To stop a server, press `Ctrl+C` in its terminal.
 
+### Run with Docker instead
+
+You only need [Docker Desktop](https://www.docker.com/products/docker-desktop/). It starts the database, backend, frontend and Discord bot together.
+
+1. Create `.env` as in step 2 above. `DB_HOST`, `DB_PORT` and `DISCORD_BOT_URL` can have any value: Docker sets its own.
+2. Stop any backend, frontend or bot you started manually (ports 8000 and 3000 must be free).
+3. Start everything:
+
+   ```bash
+   docker compose up --build
+   ```
+
+4. The Docker database is separate from your local one, so create an admin account in it:
+
+   ```bash
+   docker compose exec backend python manage.py createsuperuser
+   ```
+
+Migrations run automatically when the backend starts. To run without the Discord bot, use `docker compose up --build frontend`.
+
+- Stop: `docker compose down` (the data is kept). Adding `-v` also **deletes the Docker database**.
+- Connect to the Docker database from your computer: `localhost:5433`.
+- After changing `requirements.txt` or `package.json`, run `docker compose up --build` again.
+
 ### Useful pages
 
 - Website: http://localhost:3000
