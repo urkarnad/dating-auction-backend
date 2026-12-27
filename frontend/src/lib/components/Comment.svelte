@@ -51,8 +51,8 @@
 	</div>
 
 	{#if comment.bid}
-		<div class="bid">
-			<span class="bid-label">ставка</span>
+		<div class="bid" class:cancelled={comment.bid_cancelled}>
+			<span class="bid-label">{comment.bid_cancelled ? 'скасовано' : 'ставка'}</span>
 			<span class="bid-value">{comment.bid} <small>грн</small></span>
 		</div>
 	{/if}
@@ -122,6 +122,16 @@
 		color: var(--on-lime);
 		box-shadow: var(--shadow-sm);
 		white-space: nowrap;
+	}
+
+	.cancelled {
+		background: var(--sunken);
+		color: var(--ink-soft);
+		box-shadow: none;
+	}
+
+	.cancelled .bid-value {
+		text-decoration: line-through;
 	}
 
 	.bid-label {

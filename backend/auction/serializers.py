@@ -144,6 +144,7 @@ class LotSerializer(serializers.ModelSerializer):
                 'user_info': None if c.user_id in have_lots else (c.user.study_info or None),
                 'text': c.text,
                 'bid': c.bid.amount if c.bid else None,
+                'bid_cancelled': bool(c.bid and c.bid.is_cancelled),
                 'created_at': c.created_at,
                 'parent': c.parent_id,
                 'user_avatar': None

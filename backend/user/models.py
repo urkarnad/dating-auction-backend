@@ -1,6 +1,6 @@
 from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractUser
-from django.db import models
+from django.db import models, transaction
 from cloudinary_storage.storage import MediaCloudinaryStorage
 
 
@@ -72,6 +72,20 @@ class CustomUser(AbstractUser):
     discord_id = models.CharField(null=True, blank=True)
     email_notifications = models.BooleanField(default=False)
     soundcloud = models.URLField(null=True, blank=True)
+
+    def save(self, *args, **kwargs):
+        if not self.is_banned:
+            return super().save(*args, **kwargs)
+
+        from auction.bans import cancel_bids_of  # auction.models imports this module
+        from backend.notifications.services import send_ban_email
+
+        with transaction.atomic():
+            already_banned = CustomUser.objects.filter(pk=self.pk, is_banned=True).exists()
+            super().save(*args, **kwargs)
+            cancel_bids_of(self)
+            if not already_banned:
+                transaction.on_commit(lambda: send_ban_email(self))
 
     @property
     def study_info(self):

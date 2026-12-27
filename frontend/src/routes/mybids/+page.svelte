@@ -8,6 +8,7 @@
 		amount: number;
 		created_at: string;
 		is_overbid?: boolean;
+		is_cancelled?: boolean;
 		lot_info?: {
 			lot_number?: number;
 			first_name: string;
@@ -76,7 +77,7 @@
 						</a>
 
 						<span class="badge" class:lost={bid.is_overbid}>
-							{bid.is_overbid ? 'ставку перебито' : 'ставка лідирує'}
+							{bid.is_cancelled ? 'ставку скасовано' : bid.is_overbid ? 'ставку перебито' : 'ставка лідирує'}
 						</span>
 					</div>
 

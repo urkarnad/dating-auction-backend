@@ -73,7 +73,7 @@ class EmailChannel(NotificationChannel):
             f"Вимкнути сповіщення можна в профілі: {settings.FRONTEND_URL}/profile"
         )
         try:
-            await sync_to_async(send_mail)('Твою ставку перебили', body, None, [recipient])
+            await sync_to_async(send_mail)(kwargs['subject'], body, None, [recipient])
             return True
         except Exception as e:
             logger.error(f"Email notification error: {type(e).__name__}")
@@ -84,6 +84,27 @@ class EmailChannel(NotificationChannel):
 
     def get_recipient_id(self, user) -> Optional[str]:
         return user.email
+
+
+def send_ban_email(user) -> bool:
+    """Sent to everyone who gets banned, whether or not they subscribed to bid emails."""
+    if not settings.EMAIL_HOST:
+        logger.warning(f"Ban email not sent to user {user.id}: email is not configured")
+        return False
+    try:
+        send_mail(
+            'Ваш акаунт на аукціоні забанено',
+            'Організатори забанили ваш акаунт на Аукціоні побачень.\n\n'
+            'Ви можете переглядати сайт, але не можете робити ставки, коментувати '
+            'чи змінювати лот і профіль. Усі ваші ставки скасовано.\n\n'
+            f'Якщо це помилка, напишіть нам: {settings.FRONTEND_URL}/contacts',
+            None,
+            [user.email],
+        )
+        return True
+    except Exception as e:
+        logger.error(f"Ban email failed for user {user.id}: {type(e).__name__}")
+        return False
 
 
 class NotificationService:
@@ -99,20 +120,33 @@ class NotificationService:
     async def notify_bid_overbid(self, previous_bid, new_bid, lot) -> bool:
         # wrap django ORM access in sync_to_async
         previous_bidder = await sync_to_async(lambda: previous_bid.user)()
-        enabled_channels = self.get_enabled_channels(previous_bidder)
-
-        if not enabled_channels:
-            logger.info(f"No notification channels enabled for user {previous_bidder.id}")
-            return False
-
         message = await self._format_overbid_message(previous_bid, new_bid, lot)
+        return await self._deliver(previous_bidder, message, lot, 'Твою ставку перебили')
+
+    async def notify_leading_again(self, bid, lot) -> bool:
+        def build():
+            lot_name = f"{lot.first_name} {lot.last_name}".strip()
+            return bid.user, (
+                f"Твоя ставка в {bid.amount} грн на лот {lot_name} знову лідирує!\n\n"
+                "Вищу ставку скасовано, бо її автора забанено."
+            )
+
+        user, message = await sync_to_async(build)()
+        return await self._deliver(user, message, lot, 'Твоя ставка знову лідирує')
+
+    async def _deliver(self, user, message, lot, subject) -> bool:
+        enabled_channels = self.get_enabled_channels(user)
+        if not enabled_channels:
+            logger.info(f"No notification channels enabled for user {user.id}")
+            return False
 
         # every channel the user turned on; each handles its own errors
         results = await asyncio.gather(*(
             self.channels[name].send(
-                recipient=self.channels[name].get_recipient_id(previous_bidder),
+                recipient=self.channels[name].get_recipient_id(user),
                 message=message,
-                lot_id=lot.id
+                lot_id=lot.id,
+                subject=subject
             )
             for name in enabled_channels
         ))
@@ -160,5 +194,13 @@ class NotificationService:
         except Exception as e:
             logger.error(f"Error in notify_bid_overbid_sync: {e}")
             return False
+
+    def notify_leading_again_sync(self, bid, lot) -> bool:
+        try:
+            return async_to_sync(self.notify_leading_again)(bid, lot)
+        except Exception as e:
+            logger.error(f"Error in notify_leading_again_sync: {e}")
+            return False
+
 
 notification_service = NotificationService()

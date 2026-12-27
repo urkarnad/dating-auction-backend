@@ -426,7 +426,7 @@ class LotDetail(NotBannedMixin, APIView):
                 lot = get_object_or_404(Lot.objects.select_for_update(), pk=lot.pk)
 
                 # for discord
-                previous_bid = Bid.objects.filter(lot=lot).order_by('-amount').first()
+                previous_bid = Bid.objects.filter(lot=lot, is_cancelled=False).order_by('-amount').first()
 
                 bid_data = {"user": user.id, "lot": lot.id, "amount": amount}
                 bid_serializer = BidSerializer(data=bid_data)
@@ -594,6 +594,7 @@ class MyBids(NotBannedMixin, APIView):
                 'amount': bid.amount,
                 'created_at': bid.created_at,
                 'is_overbid': bid.is_overbid,
+                'is_cancelled': bid.is_cancelled,
                 'lot': bid.lot.id,
                 'lot_info': {
                     'id': bid.lot.id,

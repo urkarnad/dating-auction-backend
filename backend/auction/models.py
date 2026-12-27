@@ -57,6 +57,7 @@ class Bid(models.Model):
     amount = models.IntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     is_overbid = models.BooleanField(default=False)
+    is_cancelled = models.BooleanField(default=False)  # the bidder was banned, see bans.py
 
     class Meta:
         ordering = ['-created_at']

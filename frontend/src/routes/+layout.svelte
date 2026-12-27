@@ -31,6 +31,18 @@
 <div class="shell">
 	<Header />
 
+	{#if auth.user?.is_banned}
+		<div class="page">
+			<div class="banned" role="alert">
+				<strong>Вас забанено</strong>
+				<p>
+					Ви можете переглядати сайт, але не можете робити ставки, коментувати чи змінювати лот і профіль. Ваші
+					ставки скасовано. Якщо це помилка, <a href="/contacts">напишіть нам</a>.
+				</p>
+			</div>
+		</div>
+	{/if}
+
 	<main class="page content">
 		{#if auth.loading}
 			<p class="notice">завантаження...</p>
@@ -53,5 +65,31 @@
 
 	.content {
 		flex: 1;
+	}
+
+	.banned {
+		margin-bottom: 20px;
+		padding: 16px 22px;
+		background: var(--pink);
+		color: #fff;
+		border: var(--border);
+		border-radius: var(--radius-sm);
+		box-shadow: var(--shadow-sm);
+	}
+
+	.banned strong {
+		font-size: 20px;
+		font-weight: 800;
+		text-transform: uppercase;
+	}
+
+	.banned p {
+		margin: 6px 0 0;
+		font-weight: 600;
+	}
+
+	.banned a {
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 </style>
