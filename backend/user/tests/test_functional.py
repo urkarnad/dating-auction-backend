@@ -57,7 +57,7 @@ class UserFunctionalTests(TestCase):
         self.assertIn("access", resp.data)
         self.assertIn("refresh", resp.data)
 
-    def test_login_wrong_password_returns_401(self):
+    def test_login_wrong_password_is_rejected(self):
         User.objects.create_user(email="u@ukma.edu.ua", password="Correct123!")
 
         url = reverse("login")
@@ -66,8 +66,9 @@ class UserFunctionalTests(TestCase):
             "password": "WRONG",
         }, format="json")
 
-        self.assertEqual(resp.status_code, 401)
-        self.assertIn("detail", resp.data)
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.data["non_field_errors"], ["Дані некоректні!"])
+        self.assertNotIn("access", resp.data)
 
     def test_token_refresh_returns_new_access(self):
         User.objects.create_user(email="u@ukma.edu.ua", password="Correct123!")
