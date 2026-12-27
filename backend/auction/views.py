@@ -1,5 +1,7 @@
+from django.db import transaction
 from django.db.models import Q, Max
 from django.http import Http404
+from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -417,40 +419,42 @@ class LotDetail(NotBannedMixin, APIView):
                 status=status.HTTP_201_CREATED
             )
 
-        # for discord
-        previous_bid = Bid.objects.filter(lot=lot).order_by('-amount').first()
-
         if amount:
-            bid_data = {"user": user.id, "lot": lot.id, "amount": amount}
-            bid_serializer = BidSerializer(data=bid_data)
-            bid_serializer.is_valid(raise_exception=True)
-            bid = bid_serializer.save()
+            # Lock the lot so simultaneous bids are checked one after another, each
+            # against the latest last_bet. If anything fails, nothing is saved.
+            with transaction.atomic():
+                lot = get_object_or_404(Lot.objects.select_for_update(), pk=lot.pk)
 
-            # for discord
-            bid.is_overbid = False
-            bid.save(update_fields=['is_overbid'])
+                # for discord
+                previous_bid = Bid.objects.filter(lot=lot).order_by('-amount').first()
 
-            Bid.objects.filter(lot=lot, is_overbid=False).exclude(id=bid.id).update(is_overbid=True)
+                bid_data = {"user": user.id, "lot": lot.id, "amount": amount}
+                bid_serializer = BidSerializer(data=bid_data)
+                bid_serializer.is_valid(raise_exception=True)
+                bid = bid_serializer.save()
 
-            lot.last_bet = bid.amount
-            lot.save(update_fields=["last_bet"])
+                Bid.objects.filter(lot=lot, is_overbid=False).exclude(id=bid.id).update(is_overbid=True)
 
-            # send notification
+                lot.last_bet = bid.amount
+                lot.save(update_fields=["last_bet"])
+
+                comment_data = {
+                    "user": user.id,
+                    "lot": lot.id,
+                    "bid": bid.id
+                }
+
+                if text:
+                    comment_data["text"] = text
+
+                comment_serializer = CommentSerializer(data=comment_data)
+                comment_serializer.is_valid(raise_exception=True)
+                comment_serializer.save()
+
+            # send notification only once the bid is committed and the lock released
             if previous_bid:
                 notification_service.notify_bid_overbid_sync(previous_bid=previous_bid, new_bid=bid, lot=lot)
 
-            comment_data = {
-                "user": user.id,
-                "lot": lot.id,
-                "bid": bid.id
-            }
-
-            if text:
-                comment_data["text"] = text
-
-            comment_serializer = CommentSerializer(data=comment_data)
-            comment_serializer.is_valid(raise_exception=True)
-            comment_serializer.save()
             return Response(
                 {"detail": "ставку успішно додано."},
                 status=status.HTTP_201_CREATED

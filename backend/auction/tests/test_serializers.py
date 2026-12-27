@@ -30,6 +30,13 @@ class BidSerializerTests(TestCase):
         s = BidSerializer(data={"user": self.user.id, "lot": self.lot.id, "amount": 60})
         self.assertTrue(s.is_valid(), s.errors)
 
+    def test_bid_must_not_exceed_maximum(self):
+        s = BidSerializer(data={"user": self.user.id, "lot": self.lot.id, "amount": 10000})
+        self.assertTrue(s.is_valid(), s.errors)
+        s = BidSerializer(data={"user": self.user.id, "lot": self.lot.id, "amount": 10001})
+        self.assertFalse(s.is_valid())
+        self.assertIn("amount", s.errors)
+
 
 class CommentSerializerTests(TestCase):
     def setUp(self):

@@ -320,13 +320,18 @@ class MyLotSerializer(serializers.Serializer):
 
 
 class BidSerializer(serializers.ModelSerializer):
+    MIN_STEP = 10
+    MAX_AMOUNT = 10_000
+
     class Meta:
         model = Bid
         fields = ["id", "user", "lot", "amount"]
 
     def validate_amount(self, value: int) -> int:
         if value <= 0:
-            raise serializers.ValidationError("Bid amount must be positive.")
+            raise serializers.ValidationError("Ставка має бути більшою за 0.")
+        if value > self.MAX_AMOUNT:
+            raise serializers.ValidationError(f"Максимальна ставка: {self.MAX_AMOUNT} грн.")
         return value
 
     def validate(self, attrs):
@@ -335,10 +340,10 @@ class BidSerializer(serializers.ModelSerializer):
         if lot is None or amount is None:
             return attrs
 
-        minimal_required = (lot.last_bet or 0) + 10
+        minimal_required = (lot.last_bet or 0) + self.MIN_STEP
         if amount < minimal_required:
             raise serializers.ValidationError(
-                f"Bid must be at least {minimal_required}. Current last bet: {lot.last_bet}."
+                f"Мінімальна ставка: {minimal_required} грн. Поточна ставка: {lot.last_bet} грн."
             )
         return attrs
 
