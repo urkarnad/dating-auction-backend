@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { getComplaintThemes, getComplaintsList, submitComplaint } from '$lib/api/complaints';
 	import type { Complaint, ComplaintTheme } from '$lib/api/types';
 	import Select from '$lib/components/Select.svelte';
@@ -8,6 +9,9 @@
 	let loading = $state(true);
 	let sending = $state(false);
 	let notice = $state<string | null>(null);
+
+	// set by the "поскаржитись" button on a lot
+	const lotId = $derived(Number(page.url.searchParams.get('lot')) || null);
 
 	let theme = $state('');
 	let text = $state('');
@@ -19,13 +23,14 @@
 	async function load() {
 		loading = true;
 
-		try {
-			[complaints, themes] = await Promise.all([getComplaintsList(), getComplaintThemes()]);
-		} catch (e) {
-			console.error('Помилка завантаження скарг:', e);
-		} finally {
-			loading = false;
-		}
+		// one failing must not take the other down with it
+		const [list, options] = await Promise.allSettled([getComplaintsList(), getComplaintThemes()]);
+
+		if (list.status === 'fulfilled') complaints = list.value;
+		if (options.status === 'fulfilled') themes = options.value;
+		else notice = 'Не вдалося завантажити теми скарг. Оновіть сторінку.';
+
+		loading = false;
 	}
 
 	async function send(event: SubmitEvent) {
@@ -40,7 +45,7 @@
 		sending = true;
 
 		try {
-			await submitComplaint(Number(theme), { text });
+			await submitComplaint(Number(theme), { text, lot: lotId });
 			text = '';
 			theme = '';
 			notice = 'Скаргу надіслано';
@@ -61,6 +66,12 @@
 <div class="stack">
 	<section class="card">
 		<h1 class="section-title"><span class="mark">СКАРГА</span></h1>
+
+		{#if lotId}
+			<p class="about">на <a href="/lots/{lotId}">лот #{lotId}</a></p>
+		{:else}
+			<p class="about muted">Щоб поскаржитися на конкретний лот, натисніть «поскаржитись» на його сторінці.</p>
+		{/if}
 
 		<form onsubmit={send}>
 			<div class="pick">
@@ -105,6 +116,10 @@
 								<span class="date muted">{new Date(complaint.created_at).toLocaleDateString('uk-UA')}</span>
 							</span>
 
+							{#if complaint.lot}
+								<span class="date muted">лот #{complaint.lot} {complaint.lot_name}</span>
+							{/if}
+
 							<span class="preview muted">{complaint.text}</span>
 						</a>
 					</li>
@@ -122,6 +137,16 @@
 		gap: 18px;
 		margin-top: 26px;
 		max-width: 640px;
+	}
+
+	.about {
+		margin: 16px 0 0;
+		font-size: 15px;
+	}
+
+	.about a {
+		color: var(--blue);
+		font-weight: 600;
 	}
 
 	label,

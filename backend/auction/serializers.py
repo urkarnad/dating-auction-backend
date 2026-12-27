@@ -54,7 +54,15 @@ class ThemesSerializer(serializers.ModelSerializer):
 class ComplaintsSerializer(serializers.ModelSerializer):
     class Meta:
         model = Complaints
-        fields = ["id", "user", "theme", "text"]
+        fields = ["id", "user", "theme", "lot", "text", "created_at"]
+        read_only_fields = ["created_at"]
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["theme"] = ThemesSerializer(instance.theme).data
+        lot = instance.lot
+        data["lot_name"] = f"{lot.first_name} {lot.last_name}".strip() if lot else None
+        return data
 
 
 class LotSerializer(serializers.ModelSerializer):

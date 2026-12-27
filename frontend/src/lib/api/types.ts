@@ -84,6 +84,8 @@ export type ComplaintTheme = { id: number; name: string };
 export type Complaint = {
 	id: number;
 	theme?: ComplaintTheme | string | null;
+	lot?: number | null;
+	lot_name?: string | null;
 	text: string;
 	created_at: string;
 	status?: string;

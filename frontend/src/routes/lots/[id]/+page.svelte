@@ -114,7 +114,7 @@
 				<span class="who">- {lot.first_name} {lot.last_name}</span>
 			</h1>
 
-			<a href="/complaints" class="btn btn-outline">поскаржитись</a>
+			<a href="/complaints?lot={lot.id}" class="btn btn-outline">поскаржитись</a>
 		</section>
 
 		<section class="card">

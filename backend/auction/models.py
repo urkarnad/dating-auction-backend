@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils import timezone
 
 from backend.user.models import CustomUser
 
@@ -80,4 +81,14 @@ class Themes(models.Model):
 class Complaints(models.Model):
     user = models.ForeignKey(CustomUser, on_delete=models.CASCADE)
     theme = models.ForeignKey(Themes, on_delete=models.CASCADE)
+    # kept when the lot is removed, so the complaint itself stays on record
+    lot = models.ForeignKey(Lot, on_delete=models.SET_NULL, null=True, blank=True)
     text = models.TextField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'complaints'
+
+    def __str__(self):
+        return f"{self.theme} #{self.pk}"

@@ -48,6 +48,13 @@
 				<dd>{themeName(complaint.theme)}</dd>
 			</div>
 
+			{#if complaint.lot}
+				<div>
+					<dt class="muted">лот</dt>
+					<dd><a href="/lots/{complaint.lot}">#{complaint.lot} {complaint.lot_name}</a></dd>
+				</div>
+			{/if}
+
 			<div>
 				<dt class="muted">дата</dt>
 				<dd>{new Date(complaint.created_at).toLocaleString('uk-UA')}</dd>

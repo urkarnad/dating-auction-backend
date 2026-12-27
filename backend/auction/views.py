@@ -538,10 +538,8 @@ class Rules(APIView):
 
 class ComplaintsList(APIView):
     def get(self, request):
-        if not request.user.is_staff or not request.user.is_superuser:
-            return Response(status=status.HTTP_403_FORBIDDEN)
-
-        complaints = Complaints.objects.all()
+        # your own complaints; organisers see everyone's in the admin panel
+        complaints = Complaints.objects.filter(user=request.user).select_related('theme', 'lot__user')
         serializer = ComplaintsSerializer(complaints, many=True)
         return Response(serializer.data)
 
@@ -558,6 +556,7 @@ class ComplaintDetail(NotBannedMixin, APIView):
         data = {
             "user": request.user.id,
             "theme": pk,
+            "lot": request.data.get("lot"),
             "text": request.data.get("text")
         }
         serializer = ComplaintsSerializer(data=data)
