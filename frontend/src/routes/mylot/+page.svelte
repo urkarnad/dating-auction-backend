@@ -432,7 +432,8 @@
 
 					<label>
 						<span>soundcloud</span>
-						<input class="field" type="url" bind:value={form.soundcloud_url} placeholder="https://soundcloud.com/..." />
+						<input class="field" type="url" bind:value={form.soundcloud_url} placeholder="https://soundcloud.com/виконавець/пісня" />
+						<small class="muted">посилання на пісню, яка відображатиметься у вашому лоті</small>
 					</label>
 
 					<label>

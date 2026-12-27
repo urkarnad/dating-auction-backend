@@ -118,13 +118,20 @@ class LotSerializer(serializers.ModelSerializer):
 
     def get_comments(self, obj):
         request = self.context.get('request')
-        comments = Comment.objects.filter(lot=obj).select_related('user').order_by('created_at')
+        comments = Comment.objects.filter(lot=obj).select_related(
+            'bid', 'user__faculty', 'user__major', 'user__year'
+        ).order_by('created_at')
+        have_lots = set(
+            Lot.objects.filter(user__in={c.user_id for c in comments}).values_list('user_id', flat=True)
+        )
 
         result = []
         for c in comments:
             comment_data = {
                 'id': c.id,
                 'user_name': f"{c.user.first_name} {c.user.last_name}",
+                # people with a lot already have a page that says who they are
+                'user_info': None if c.user_id in have_lots else (c.user.study_info or None),
                 'text': c.text,
                 'bid': c.bid.amount if c.bid else None,
                 'created_at': c.created_at,

@@ -3,7 +3,8 @@ from typing import Optional
 import aiohttp
 import asyncio
 from django.conf import settings
-from asgiref.sync import sync_to_async
+from django.core.mail import send_mail
+from asgiref.sync import async_to_sync, sync_to_async
 import logging
 
 logger = logging.getLogger(__name__)
@@ -64,9 +65,30 @@ class DiscordChannel(NotificationChannel):
         return getattr(user, 'discord_id', None)
 
 
+class EmailChannel(NotificationChannel):
+    async def send(self, recipient: str, message: str, **kwargs) -> bool:
+        body = (
+            f"{message}\n\n"
+            f"Переглянути лот: {settings.FRONTEND_URL}/lots/{kwargs.get('lot_id')}\n\n"
+            f"Вимкнути сповіщення можна в профілі: {settings.FRONTEND_URL}/profile"
+        )
+        try:
+            await sync_to_async(send_mail)('Твою ставку перебили', body, None, [recipient])
+            return True
+        except Exception as e:
+            logger.error(f"Email notification error: {type(e).__name__}")
+            return False
+
+    def is_enabled_for_user(self, user) -> bool:
+        return bool(settings.EMAIL_HOST and user.email_notifications and user.email)
+
+    def get_recipient_id(self, user) -> Optional[str]:
+        return user.email
+
+
 class NotificationService:
     def __init__(self):
-        self.channels = {'discord': DiscordChannel()}
+        self.channels = {'discord': DiscordChannel(), 'email': EmailChannel()}
 
     def get_enabled_channels(self, user):
         return [
@@ -85,23 +107,17 @@ class NotificationService:
 
         message = await self._format_overbid_message(previous_bid, new_bid, lot)
 
-        channel_name = enabled_channels[0]
-        channel = self.channels[channel_name]
+        # every channel the user turned on; each handles its own errors
+        results = await asyncio.gather(*(
+            self.channels[name].send(
+                recipient=self.channels[name].get_recipient_id(previous_bidder),
+                message=message,
+                lot_id=lot.id
+            )
+            for name in enabled_channels
+        ))
 
-        recipient = channel.get_recipient_id(previous_bidder)
-        if not recipient:
-            logger.warning(f"No recipient ID for channel {channel_name}")
-            return False
-
-        lot_id = await sync_to_async(lambda: lot.id)()
-
-        success = await channel.send(
-            recipient=recipient,
-            message=message,
-            lot_id=lot_id
-        )
-
-        return success
+        return any(results)
 
     async def _format_overbid_message(self, previous_bid, new_bid, lot) -> str:
         # wrap all django ORM access
@@ -111,8 +127,17 @@ class NotificationService:
         new_bidder_last_name = await sync_to_async(lambda: new_bid.user.last_name)()
         new_bidder = f'{new_bidder_first_name} {new_bidder_last_name}'.strip()
 
-        first_name = await sync_to_async(lambda: lot.user.first_name)()
-        last_name = await sync_to_async(lambda: lot.user.last_name)()
+        def bidder_info():
+            bidder = new_bid.user
+            return '' if bidder.lot_set.exists() else bidder.study_info
+
+        info = await sync_to_async(bidder_info)()
+        if info:
+            new_bidder = f'{new_bidder} ({info})'
+
+        # the name shown on the lot, which can differ from the owner's profile
+        first_name = await sync_to_async(lambda: lot.first_name)()
+        last_name = await sync_to_async(lambda: lot.last_name)()
         lot_name = f"{first_name} {last_name}".strip()
 
         if not lot_name:
@@ -129,13 +154,9 @@ class NotificationService:
     def notify_bid_overbid_sync(self, previous_bid, new_bid, lot) -> bool:
 
         try:
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            result = loop.run_until_complete(
-                self.notify_bid_overbid(previous_bid, new_bid, lot)
-            )
-            loop.close()
-            return result
+            # async_to_sync runs the ORM calls on this thread's own DB connection;
+            # a hand-made event loop opened a second one that was never closed
+            return async_to_sync(self.notify_bid_overbid)(previous_bid, new_bid, lot)
         except Exception as e:
             logger.error(f"Error in notify_bid_overbid_sync: {e}")
             return False

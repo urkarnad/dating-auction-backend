@@ -70,7 +70,18 @@ class CustomUser(AbstractUser):
     facebook = models.URLField(null=True, blank=True)
     instagram = models.URLField(null=True, blank=True)
     discord_id = models.CharField(null=True, blank=True)
+    email_notifications = models.BooleanField(default=False)
     soundcloud = models.URLField(null=True, blank=True)
+
+    @property
+    def study_info(self):
+        """Short public line about someone who has no lot to look at."""
+        parts = [
+            self.faculty and self.faculty.name,
+            self.major and self.major.name,
+            self.year and f"курс: {self.year.year}",
+        ]
+        return " > ".join(p for p in parts if p)
 
     def __str__(self):
         return f"{self.first_name} {self.last_name}"

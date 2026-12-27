@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { getFaculties, getGenders, getMajors, getRoles, getYears } from '$lib/api/filters';
 	import { deleteProfilePhoto, uploadProfilePhoto } from '$lib/api/lots';
+	import { disconnectDiscord, getDiscordUrl } from '$lib/api/discord';
+	import { disableEmail, enableEmail } from '$lib/api/notifications';
 	import { getCurrentUser, updateProfile } from '$lib/api/user';
 	import type { Gender, Named, Year } from '$lib/api/types';
 	import { auth } from '$lib/stores/auth.svelte';
@@ -19,7 +21,6 @@
 		role: string;
 		facebook: string;
 		instagram: string;
-		discord_id: string;
 		soundcloud: string;
 	};
 
@@ -33,13 +34,17 @@
 		role: '',
 		facebook: '',
 		instagram: '',
-		discord_id: '',
 		soundcloud: ''
 	};
 
 	let form = $state<ProfileForm>({ ...EMPTY });
+	let savedForm = '';
 	let photo = $state<string | null>(null);
 	let email = $state('');
+	let discordId = $state<string | null>(null);
+	let discordBusy = $state(false);
+	let emailOn = $state(false);
+	let emailBusy = $state(false);
 
 	let loading = $state(true);
 	let saving = $state(false);
@@ -81,11 +86,14 @@
 
 			email = user.email ?? '';
 			photo = user.profile_pic ?? null;
+			discordId = user.discord_id ?? null;
+			emailOn = user.email_notifications ?? false;
 
 			for (const key of Object.keys(EMPTY) as (keyof ProfileForm)[]) {
 				const value = raw[key];
 				form[key] = value === null || value === undefined ? '' : String(value);
 			}
+			savedForm = JSON.stringify(form);
 
 			auth.user = user;
 		} catch (e) {
@@ -117,11 +125,65 @@
 		try {
 			const user = await updateProfile(form);
 			auth.user = user;
+			savedForm = JSON.stringify(form);
 			notice = 'Профіль збережено';
 		} catch (e) {
 			notice = e instanceof Error ? e.message : 'Помилка збереження';
 		} finally {
 			saving = false;
+		}
+	}
+
+	async function linkDiscord() {
+		// going to Discord leaves the page, which would drop unsaved edits
+		if (JSON.stringify(form) !== savedForm) {
+			notice = 'Спершу збережіть зміни в профілі, а потім підключіть Discord';
+			return;
+		}
+
+		discordBusy = true;
+		notice = null;
+
+		try {
+			window.location.href = (await getDiscordUrl()).url;
+		} catch (e) {
+			notice = e instanceof Error ? e.message : 'Не вдалося підключити Discord';
+			discordBusy = false;
+		}
+	}
+
+	async function unlinkDiscord() {
+		discordBusy = true;
+		notice = null;
+
+		try {
+			await disconnectDiscord();
+			discordId = null;
+			notice = 'Discord відключено';
+		} catch (e) {
+			notice = e instanceof Error ? e.message : 'Не вдалося відключити Discord';
+		} finally {
+			discordBusy = false;
+		}
+	}
+
+	async function toggleEmail() {
+		emailBusy = true;
+		notice = null;
+
+		try {
+			if (emailOn) {
+				await disableEmail();
+				notice = 'Сповіщення на пошту вимкнено';
+			} else {
+				const { email: address } = await enableEmail();
+				notice = `Сповіщення увімкнено. Ми надіслали лист на ${address}`;
+			}
+			emailOn = !emailOn;
+		} catch (e) {
+			notice = e instanceof Error ? e.message : 'Не вдалося змінити сповіщення';
+		} finally {
+			emailBusy = false;
 		}
 	}
 
@@ -217,10 +279,25 @@
 						<Select bind:value={form.role} placeholder="оберіть роль" options={toOptions(roles)} />
 					</div>
 
-					<label>
-						<span>discord</span>
-						<input class="field" type="text" bind:value={form.discord_id} placeholder="username" />
-					</label>
+					<div class="pick">
+						<span>discord-сповіщення</span>
+						{#if discordId}
+							<button type="button" class="btn btn-outline" disabled={discordBusy} onclick={unlinkDiscord}>
+								підключено ✓ відключити
+							</button>
+						{:else}
+							<button type="button" class="btn btn-outline" disabled={discordBusy} onclick={linkDiscord}>
+								підключити Discord
+							</button>
+						{/if}
+					</div>
+
+					<div class="pick">
+						<span>сповіщення на пошту (Outlook)</span>
+						<button type="button" class="btn btn-outline" disabled={emailBusy} onclick={toggleEmail}>
+							{emailBusy ? 'зачекайте...' : emailOn ? 'увімкнено ✓ вимкнути' : 'увімкнути'}
+						</button>
+					</div>
 
 					<label>
 						<span>instagram</span>
@@ -232,9 +309,10 @@
 						<input class="field" type="url" bind:value={form.facebook} placeholder="https://facebook.com/..." />
 					</label>
 
-					<label class="wide">
+					<label>
 						<span>soundcloud</span>
-						<input class="field" type="url" bind:value={form.soundcloud} placeholder="https://soundcloud.com/..." />
+						<input class="field" type="url" bind:value={form.soundcloud} placeholder="https://soundcloud.com/виконавець/пісня" />
+						<small class="muted">посилання на пісню, яка відображатиметься у вашому лоті</small>
 					</label>
 				</div>
 
@@ -290,10 +368,6 @@
 	.pick span {
 		font-size: 15px;
 		font-weight: 600;
-	}
-
-	.wide {
-		grid-column: 1 / -1;
 	}
 
 	.msg {

@@ -1,6 +1,8 @@
 from django.urls import path, include
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from backend.user.discord import DiscordConnectView
+from backend.user.email_notifications import EmailNotificationsView
 from backend.user.views import logout_view, auth_success, RegisterView, LoginView
 
 urlpatterns = [
@@ -9,5 +11,7 @@ urlpatterns = [
     path('logout/', logout_view, name='logout'),
     path('register/', RegisterView.as_view(), name='register'),
     path('login/', LoginView.as_view(), name='login'),
+    path('discord/connect/', DiscordConnectView.as_view(), name='discord_connect'),
+    path('notifications/email/', EmailNotificationsView.as_view(), name='email_notifications'),
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 ]

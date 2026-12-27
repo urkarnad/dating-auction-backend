@@ -32,6 +32,7 @@ You need **Python 3.12**, **Node.js 20+** and **PostgreSQL**. Run every block fr
    - `DB_NAME`, `DB_USER`, `DB_PASSWORD`: your PostgreSQL database and user
    - `DB_HOST=127.0.0.1`
    - `DISCORD_BOT_URL=http://localhost:5005`
+   - `SITE_URL`: the website address. The "Connect Discord" button returns to `<SITE_URL>/discord/callback`, so that exact address must be listed under OAuth2 → Redirects in the Discord Developer Portal (one entry per environment).
    - Azure, Cloudinary and Discord values: ask a teammate. Never commit `.env`.
 
 3. Create an empty PostgreSQL database with the name from `DB_NAME`, then create the tables and an admin account:

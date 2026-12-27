@@ -14,7 +14,8 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 # SECURITY WARNING
 DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
-FRONTEND_URL = 'http://localhost:3000'
+# Public address of the website; the only thing to change for redirects after a deploy
+FRONTEND_URL = os.getenv('SITE_URL', 'http://localhost:3000').rstrip('/')
 
 ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 SOCIAL_AUTH_REDIRECT_IS_HTTPS = False
@@ -199,5 +200,17 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=14),
 }
 
+# Outgoing mail; email notifications stay off until EMAIL_HOST is set
+EMAIL_HOST = os.getenv('EMAIL_HOST', '')
+EMAIL_PORT = int(os.getenv('EMAIL_PORT') or 587)
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = os.getenv('EMAIL_FROM') or EMAIL_HOST_USER
+
 DISCORD_BOT_URL = os.getenv('DISCORD_BOT_URL', default='http://localhost:5005')
 DISCORD_BOT_TOKEN = os.getenv('DISCORD_BOT_TOKEN')
+DISCORD_CLIENT_ID = os.getenv('DISCORD_CLIENT_ID')
+DISCORD_CLIENT_SECRET = os.getenv('DISCORD_CLIENT_SECRET')
+DISCORD_GUILD_ID = os.getenv('DISCORD_GUILD_ID')

@@ -26,7 +26,7 @@ async def get_discord_id(ctx):
         title='твій Discord ID',
         description=(
             f'**{discord_id}**\n\n'
-            f'скопіюй цю айдішку і впиши її в налаштуваннях профілю на стайті аукціону, щоб отримувати нотифікації!'
+            f'щоб отримувати нотифікації, натисни «підключити Discord» у профілі на сайті аукціону!'
         ),
         colour=discord.Colour.blue()
     )
@@ -39,7 +39,7 @@ async def send_notification(discord_id: str, message: str, lot_id: int = None):
         user = await bot.fetch_user(int(discord_id))
 
         embed = discord.Embed(
-            title='bid notification',
+            title='bid notification' if lot_id else 'dating auction',
             description=message,
             colour=discord.Colour.orange()
         )
@@ -48,14 +48,14 @@ async def send_notification(discord_id: str, message: str, lot_id: int = None):
             site_url = os.getenv('SITE_URL', 'http://localhost:3000')
             embed.add_field(
                 name='view lot',
-                value=f'[click here]({site_url}/lot/{lot_id})',
+                value=f'[click here]({site_url}/lots/{lot_id})',
                 inline=False
             )
 
-            embed.set_footer(text='dating auction bot')
+        embed.set_footer(text='dating auction bot')
 
-            await user.send(embed=embed)
-            return True
+        await user.send(embed=embed)
+        return True
 
     except discord.NotFound:
         print(f'Discord ID {discord_id} not found')

@@ -39,6 +39,10 @@
 			<span class="when muted">{when}</span>
 		</div>
 
+		{#if comment.user_info}
+			<small class="muted">{comment.user_info}</small>
+		{/if}
+
 		{#if comment.text}
 			<p class="text">{comment.text}</p>
 		{/if}

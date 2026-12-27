@@ -11,6 +11,7 @@ export type LotComment = {
 	parent: number | null;
 	bid: number | null;
 	user_name: string | null;
+	user_info?: string | null;
 	user_avatar: string | null;
 };
 
@@ -66,6 +67,8 @@ export type User = {
 	last_name: string;
 	// the API calls the avatar profile_pic; email is not part of the profile payload
 	profile_pic?: string | null;
+	discord_id?: string | null;
+	email_notifications?: boolean;
 	email?: string;
 	description?: string | null;
 };
