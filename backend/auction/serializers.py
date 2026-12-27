@@ -6,6 +6,7 @@ from rest_framework.validators import UniqueTogetherValidator, UniqueValidator
 
 from backend.user.models import Year, Gender, UserPhotos
 from backend.user.social_links import validate_social_link
+from backend.user.study_info import validate_study_info
 from .models import (
     Role, Faculty, Major, Lot, Bid, Comment, Themes, Complaints
 )
@@ -172,6 +173,7 @@ class MyLotSerializer(serializers.Serializer):
 
     faculty = serializers.PrimaryKeyRelatedField(
         queryset=Faculty.objects.all(),
+        allow_null=True,
         required=False
     )
     major = serializers.PrimaryKeyRelatedField(
@@ -181,6 +183,7 @@ class MyLotSerializer(serializers.Serializer):
     )
     year = serializers.PrimaryKeyRelatedField(
         queryset=Year.objects.all(),
+        allow_null=True,
         required=False
     )
     gender = serializers.PrimaryKeyRelatedField(
@@ -264,11 +267,14 @@ class MyLotSerializer(serializers.Serializer):
         return count < 5
 
     def validate(self, attrs):
+        user = self.instance.user if self.instance else self.context.get('user')
+        validate_study_info(attrs, user, required=['faculty', 'year'])
+
         faculty = attrs.get('faculty')
         major = attrs.get('major')
 
         if self.instance:
-            faculty = faculty or self.instance.user.faculty
+            faculty = faculty if 'faculty' in attrs else self.instance.user.faculty
             major = major if 'major' in attrs else self.instance.user.major
 
         if major and faculty and major.faculty_id != faculty.id:
@@ -284,13 +290,10 @@ class MyLotSerializer(serializers.Serializer):
         display_first_name = validated_data.pop('first_name', '')
         display_last_name = validated_data.pop('last_name', '')
 
-        user_fields = {
-            'faculty': validated_data.pop('faculty', user.faculty),
-            'major': validated_data.pop('major', user.major),
-            'year': validated_data.pop('year', user.year),
-            'gender': validated_data.pop('gender', user.gender),
-            'role': validated_data.pop('role', user.role),
-        }
+        # a field sent as null was cleared on purpose; one not sent stays as it is
+        for field in ('faculty', 'major', 'year', 'gender', 'role'):
+            if field in validated_data:
+                setattr(user, field, validated_data.pop(field))
 
         if 'soundcloud_url' in validated_data:
             user.soundcloud = validated_data.pop('soundcloud_url')
@@ -299,9 +302,6 @@ class MyLotSerializer(serializers.Serializer):
         if 'instagram_url' in validated_data:
             user.instagram = validated_data.pop('instagram_url')
 
-        for field, value in user_fields.items():
-            if value is not None:
-                setattr(user, field, value)
         user.save()
 
         lot = Lot.objects.create(

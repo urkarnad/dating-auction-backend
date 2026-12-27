@@ -12,7 +12,7 @@
 	import { ApiError } from '$lib/api/client';
 	import { getCurrentUser } from '$lib/api/user';
 	import { getFaculties, getGenders, getMajors, getRoles, getYears } from '$lib/api/filters';
-	import { photoUrl, type Gender, type Lot, type LotComment, type Named, type Year } from '$lib/api/types';
+	import { photoUrl, type Gender, type Lot, type LotComment, type Named, type Role, type Year } from '$lib/api/types';
 	import Comment from '$lib/components/Comment.svelte';
 	import LotView from '$lib/components/LotView.svelte';
 	import Select from '$lib/components/Select.svelte';
@@ -75,11 +75,20 @@
 
 	let faculties = $state<Named[]>([]);
 	let majors = $state<Named[]>([]);
-	let roles = $state<Named[]>([]);
+	let roles = $state<Role[]>([]);
 	let years = $state<Year[]>([]);
 	let genders = $state<Gender[]>([]);
 
 	const yearOptions = $derived(years.map((y) => ({ value: String(y.id), label: String(y.year) })));
+	// only students have to say where and in which year they study
+	const studyOptional = $derived(
+		roles.some((r) => String(r.id) === form.role && !r.needs_study_info)
+	);
+	const optionalMark = $derived(studyOptional ? " (необов'язково)" : '');
+	const NOT_SET = { value: '', label: 'не вказано' };
+	const orNone = (options: { value: string; label: string }[]) =>
+		studyOptional ? [NOT_SET, ...options] : options;
+
 	const genderOptions = $derived(genders.map((g) => ({ value: String(g.id), label: g.gender })));
 
 	const nameOf = (items: Named[], id: unknown) =>
@@ -120,6 +129,7 @@
 		const faculty = form.faculty;
 		if (!faculty) {
 			majors = [];
+			form.major = '';
 			return;
 		}
 		void getMajors(Number(faculty))
@@ -401,23 +411,23 @@
 					</label>
 
 					<div class="pick">
-						<span>факультет</span>
-						<Select bind:value={form.faculty} placeholder="оберіть факультет" options={toOptions(faculties)} />
+						<span>факультет{optionalMark}</span>
+						<Select bind:value={form.faculty} placeholder="оберіть факультет" options={orNone(toOptions(faculties))} />
 					</div>
 
 					<div class="pick">
-						<span>спеціальність</span>
+						<span>спеціальність{optionalMark}</span>
 						<Select
 							bind:value={form.major}
 							placeholder="оберіть спеціальність"
 							disabled={!form.faculty}
-							options={toOptions(majors)}
+							options={orNone(toOptions(majors))}
 						/>
 					</div>
 
 					<div class="pick">
-						<span>курс</span>
-						<Select bind:value={form.year} placeholder="оберіть курс" options={yearOptions} />
+						<span>курс{optionalMark}</span>
+						<Select bind:value={form.year} placeholder="оберіть курс" options={orNone(yearOptions)} />
 					</div>
 
 					<div class="pick">

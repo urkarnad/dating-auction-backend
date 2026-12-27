@@ -1,4 +1,5 @@
 export type Named = { id: number; name: string };
+export type Role = Named & { needs_study_info: boolean };
 export type Gender = { id: number; gender: string };
 export type Year = { id: number; year: string | number };
 

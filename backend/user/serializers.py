@@ -3,6 +3,7 @@ from rest_framework import serializers
 from .models import Year, Gender, CustomUser
 from auction.models import Role, Faculty, Major
 from backend.user.social_links import validate_social_link
+from backend.user.study_info import validate_study_info
 
 
 class YearSerializer(serializers.ModelSerializer):
@@ -20,7 +21,7 @@ class GenderSerializer(serializers.ModelSerializer):
 class CustomUserSerializer(serializers.ModelSerializer):
     role = serializers.PrimaryKeyRelatedField(queryset=Role.objects.all())
     gender = serializers.PrimaryKeyRelatedField(queryset=Gender.objects.all())
-    faculty = serializers.PrimaryKeyRelatedField(queryset=Faculty.objects.all())
+    faculty = serializers.PrimaryKeyRelatedField(queryset=Faculty.objects.all(), allow_null=True)
     major = serializers.PrimaryKeyRelatedField(queryset=Major.objects.all(), allow_null=True, required=False)
     year = serializers.PrimaryKeyRelatedField(queryset=Year.objects.all(), allow_null=True, required=False)
 
@@ -70,7 +71,9 @@ class CustomUserSerializer(serializers.ModelSerializer):
         return v
 
     def validate(self, attrs):
-        faculty = attrs.get("faculty") or getattr(self.instance, "faculty", None)
+        validate_study_info(attrs, self.instance, required=["faculty"])
+
+        faculty = attrs["faculty"] if "faculty" in attrs else getattr(self.instance, "faculty", None)
         # if major is explicitly present in this request, use it; else fall back to instance
         major = attrs.get("major") if "major" in attrs else getattr(self.instance, "major", None)
 

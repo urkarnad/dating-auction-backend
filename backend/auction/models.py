@@ -6,6 +6,9 @@ from backend.user.models import CustomUser
 
 class Role(models.Model):
     name = models.CharField(max_length=100)
+    needs_study_info = models.BooleanField(
+        default=False, help_text='Faculty and year of study are required for this role (students).'
+    )
 
     def __str__(self):
         return self.name
