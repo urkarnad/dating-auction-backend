@@ -74,10 +74,13 @@ def _winning_bid_for(comment):
     lot_id = lot_id_in(comment)
     if lot_id is None:
         return None
-    # the winner was replaced after a ban, so the money may be from either: leave it to a person
-    if Bid.objects.filter(lot_id=lot_id, is_cancelled=True, winner_notified_at__isnull=False).exists():
+    winner = winning_bids().filter(lot_id=lot_id).first()
+    # the winner was replaced after a ban or unban, so the money may be from either: leave it to a person
+    if winner and Bid.objects.filter(lot_id=lot_id, winner_notified_at__isnull=False).exclude(
+        user_id=winner.user_id
+    ).exists():
         return None
-    return winning_bids().filter(lot_id=lot_id).first()
+    return winner
 
 
 def received(bid):

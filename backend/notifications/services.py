@@ -147,6 +147,18 @@ class NotificationService:
         user, message = await sync_to_async(build)()
         return await self._deliver(user, message, lot, 'Ви виграли лот на аукціоні', always_email=True)
 
+    async def notify_win_withdrawn(self, bid, new_bid, lot) -> bool:
+        def build():
+            lot_name = f"{lot.first_name} {lot.last_name}".strip()
+            return bid.user, (
+                f"Лот {lot_name} переходить до іншого учасника: його акаунт розбанили, "
+                f"і його ставка в {new_bid.amount} грн вища за твою.\n\n"
+                "Оплачувати цей лот не потрібно. Якщо ти вже надіслав/ла гроші, напиши організаторам."
+            )
+
+        user, message = await sync_to_async(build)()
+        return await self._deliver(user, message, lot, 'Лот перейшов до іншого учасника', always_email=True)
+
     async def _deliver(self, user, message, lot, subject, always_email=False) -> bool:
         enabled_channels = self.get_enabled_channels(user)
         # winners owe money, so they get the email even without a subscription
@@ -216,6 +228,13 @@ class NotificationService:
             return async_to_sync(self.notify_winner)(bid, lot, code)
         except Exception as e:
             logger.error(f"Error in notify_winner_sync: {e}")
+            return False
+
+    def notify_win_withdrawn_sync(self, bid, new_bid, lot) -> bool:
+        try:
+            return async_to_sync(self.notify_win_withdrawn)(bid, new_bid, lot)
+        except Exception as e:
+            logger.error(f"Error in notify_win_withdrawn_sync: {e}")
             return False
 
     def notify_leading_again_sync(self, bid, lot) -> bool:

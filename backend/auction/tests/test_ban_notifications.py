@@ -39,10 +39,15 @@ class BanNotificationTests(TransactionTestCase):
         self.assertIn('10 грн на лот Назва', body)
         self.assertIn(f'https://site.test/lots/{self.lot.id}', body)
 
-        # saving an already banned user again, or unbanning, sends nothing more
+        # saving an already banned user again sends nothing more
         self.b.save()
-        self.ban(self.b, False)
         self.assertEqual(self.sent(), expected)
+
+        # after an unban the other bidder hears they are outbid again
+        self.ban(self.b, False)
+        self.assertEqual(self.sent(), sorted(expected + [('a@ukma.edu.ua', 'Твою ставку перебили')]))
+        self.b.save()
+        self.assertEqual(len(mail.outbox), 3)
 
     def test_leader_who_was_never_outbid_is_not_notified(self):
         self.ban(self.a)

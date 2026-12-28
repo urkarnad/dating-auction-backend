@@ -84,6 +84,18 @@ class AuctionResultTests(TransactionTestCase):
         self.assertEqual(self.lot_for(self.a)['payment']['amount'], 10)
         self.assertIn(('a@ukma.edu.ua', 'Ви виграли лот на аукціоні'), [(m.to[0], m.subject) for m in mail.outbox])
 
+    def test_unbanning_the_winner_gives_the_lot_back(self):
+        end_auction()
+        for banned in (True, False):
+            mail.outbox.clear()
+            self.b.is_banned = banned
+            self.b.save()
+        self.assertEqual(self.lot_for(self.b)['payment']['amount'], 50)
+        self.assertIsNone(self.lot_for(self.a)['payment'])
+        self.assertEqual(sorted((m.to[0], m.subject) for m in mail.outbox), [
+            ('a@ukma.edu.ua', 'Лот перейшов до іншого учасника'), ('b@ukma.edu.ua', 'Ви виграли лот на аукціоні'),
+        ])
+
     def test_admin_buttons_and_payment_marks(self):
         self.client.force_login(self.admin)
         page = '/admin/auction/auctionstate/1/change/'

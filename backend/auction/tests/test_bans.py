@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from auction.models import Bid, Lot
@@ -60,15 +61,45 @@ class BanCancelsBidsTests(TestCase):
         self.ban(self.b)
         self.assertLeader(None, 0)
 
-    def test_unban_does_not_restore_bids(self):
+    def test_unban_restores_bids(self):
         self.bid(self.a, 10), self.bid(self.b, 50)
         self.ban(self.b)
         self.ban(self.b, False)
+        self.assertLeader(self.b, 50)
+        self.assertFalse(self.api(self.b).get('/mybids/').data[0]['is_cancelled'])
+        comments = self.api(self.a).get(f'/lots/{self.lot.id}/').data['comments']
+        self.assertEqual([c['bid_cancelled'] for c in comments], [False, False])
+
+    def test_restored_bid_does_not_beat_a_higher_one_made_meanwhile(self):
+        self.bid(self.a, 10), self.bid(self.b, 50)
+        self.ban(self.b)
+        self.bid(self.a, 80)
+        self.ban(self.b, False)
+        self.assertLeader(self.a, 80)
+        self.assertFalse(Bid.objects.filter(is_cancelled=True).exists())
+
+    def test_unban_does_not_bring_back_a_bid_replaced_by_a_lower_one(self):
+        self.bid(self.a, 10), self.bid(self.b, 122)
+        # as left behind by an unban that did not restore the bid
+        Bid.objects.filter(user=self.b).update(is_cancelled=True, is_overbid=True)
+        Bid.objects.filter(user=self.a).update(is_overbid=False)
+        Lot.objects.update(last_bet=10)
+        self.bid(self.b, 100), self.bid(self.b, 121)
+
+        for _ in range(2):
+            self.ban(self.b)
+            self.assertLeader(self.a, 10)
+            self.ban(self.b, False)
+            self.assertLeader(self.b, 121)
+        cancelled = Bid.objects.filter(is_cancelled=True).values_list('amount', flat=True)
+        self.assertEqual(list(cancelled), [122])
+
+    def test_unban_leaves_a_lot_someone_else_paid_for(self):
+        self.bid(self.a, 10), self.bid(self.b, 50)
+        self.ban(self.b)
+        Bid.objects.filter(user=self.a).update(paid_at=timezone.now())
+        self.ban(self.b, False)
         self.assertLeader(self.a, 10)
-        mine = self.api(self.b).get('/mybids/').data[0]
-        self.assertTrue(mine['is_cancelled'])
-        self.assertEqual(self.bid(self.b, 20), 201)
-        self.assertLeader(self.b, 20)
 
     def test_lot_page_marks_cancelled_bid(self):
         self.bid(self.a, 10), self.bid(self.b, 50)

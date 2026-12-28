@@ -74,15 +74,16 @@ class CustomUser(AbstractUser):
     soundcloud = models.URLField(null=True, blank=True)
 
     def save(self, *args, **kwargs):
-        if not self.is_banned:
-            return super().save(*args, **kwargs)
-
-        from auction.bans import cancel_bids_of  # auction.models imports this module
+        from auction.bans import cancel_bids_of, restore_bids_of  # auction.models imports this module
         from backend.notifications.services import send_ban_email
 
         with transaction.atomic():
             already_banned = CustomUser.objects.filter(pk=self.pk, is_banned=True).exists()
             super().save(*args, **kwargs)
+            if not self.is_banned:
+                if already_banned:
+                    restore_bids_of(self)
+                return
             cancel_bids_of(self)
             if not already_banned:
                 transaction.on_commit(lambda: send_ban_email(self))
