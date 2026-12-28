@@ -124,7 +124,7 @@ CLOUDINARY_STORAGE = {
 }
 
 STORAGES = {
-    'default': {'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage'},
+    'default': {'BACKEND': 'backend.user.storage.MediaStorage'},
     'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
 }
 

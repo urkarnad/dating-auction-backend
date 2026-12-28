@@ -1,7 +1,7 @@
 from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractUser
 from django.db import models, transaction
-from cloudinary_storage.storage import MediaCloudinaryStorage
+from backend.user.storage import MediaStorage
 
 
 
@@ -64,7 +64,7 @@ class CustomUser(AbstractUser):
     is_banned = models.BooleanField(default=False)
 
     profile_pic = models.ImageField(
-        storage=MediaCloudinaryStorage(), upload_to='profile_pic/', null=True, blank=True
+        storage=MediaStorage(), upload_to='profile_pic/', null=True, blank=True
     )
 
     facebook = models.URLField(null=True, blank=True)
@@ -103,7 +103,7 @@ class CustomUser(AbstractUser):
 
 class UserPhotos(models.Model):
     user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="user_photos")
-    photo = models.ImageField(storage=MediaCloudinaryStorage(), upload_to='photos/', null=True, blank=True)
+    photo = models.ImageField(storage=MediaStorage(), upload_to='photos/', null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

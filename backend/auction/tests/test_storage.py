@@ -26,3 +26,18 @@ class LotBackgroundStorageTests(TestCase):
         save.assert_called_once()
         lot.refresh_from_db()
         self.assertEqual(lot.background_image.name, 'lot_backgrounds/bg')
+
+    def test_iphone_photos_are_stored_as_jpeg(self):
+        user = User.objects.create_user(email='u@ukma.edu.ua', password='x')
+        Lot.objects.create(user=user)
+        client = APIClient()
+        client.force_authenticate(user)
+
+        for url, field in (('/mylot/background/', 'background'), ('/mylot/upload-photo/', 'photo'),
+                           ('/profile/upload-photo/', 'photo')):
+            for name, converted in (('IMG_1.HEIC', 'jpg'), ('a.png', None)):
+                with patch('cloudinary.uploader.upload', return_value={'public_id': 'x/y'}) as upload, \
+                        patch('cloudinary.uploader.destroy', return_value={'result': 'ok'}):
+                    r = client.post(url, {field: SimpleUploadedFile(name, b'x')})
+                self.assertIn(r.status_code, (200, 201), url)
+                self.assertEqual(upload.call_args.kwargs.get('format'), converted, (url, name))

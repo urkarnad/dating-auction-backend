@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { IMAGE_ACCEPT } from '$lib/images';
 	let {
 		src,
 		label = 'фото',
@@ -43,7 +44,7 @@
 		{/if}
 	</div>
 
-	<input bind:this={input} type="file" accept="image/*" hidden onchange={choose} />
+	<input bind:this={input} type="file" accept={IMAGE_ACCEPT} hidden onchange={choose} />
 </div>
 
 <style>

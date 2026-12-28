@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { IMAGE_ACCEPT } from '$lib/images';
 	import type { BgFit, CardStyle, LotTheme, Pattern } from '$lib/api/types';
 
 	let {
@@ -161,7 +162,7 @@
 		{/if}
 	</div>
 
-	<input bind:this={input} type="file" accept="image/*" hidden onchange={choose} />
+	<input bind:this={input} type="file" accept={IMAGE_ACCEPT} hidden onchange={choose} />
 
 	<button type="button" class="btn btn-outline" onclick={reset}>скинути тему</button>
 </div>

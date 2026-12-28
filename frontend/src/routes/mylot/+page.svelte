@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { IMAGE_ACCEPT } from '$lib/images';
 	import {
 		addMyLotComment,
 		createMyLot,
@@ -399,7 +400,7 @@
 					<p class="muted hint">{photos.length} / {PHOTO_LIMIT} фото</p>
 				{/if}
 
-				<input bind:this={photoInput} type="file" accept="image/*" multiple hidden onchange={addPhotos} />
+				<input bind:this={photoInput} type="file" accept={IMAGE_ACCEPT} multiple hidden onchange={addPhotos} />
 			</section>
 
 			<section class="card">
