@@ -88,6 +88,21 @@ class AuctionState(models.Model):
         )],
     )
 
+    # the offline part, see offline.py
+    offline_from = models.PositiveIntegerField(
+        'поріг офлайн-аукціону, грн', default=1000,
+        help_text='Лоти зі ставкою від цієї суми включно розігрують офлайн. Після завершення аукціону не змінюється.',
+    )
+    invitation_text = models.TextField(
+        'текст запрошення на офлайн-аукціон', blank=True,
+        help_text='Для власників дорогих лотів і всіх, хто ставив на них від цієї суми: місце, час, деталі. '
+                  'Буде в листі та на сайті.',
+    )
+    afterparty_text = models.TextField(
+        'текст про офлайн-частину та афтепаті', blank=True,
+        help_text='Для всіх інших. Буде на сайті та в листі про оплату.',
+    )
+
     # the bank's internal id of that jar, see payments.py
     jar_id = models.CharField(max_length=64, blank=True, editable=False)
 
@@ -100,6 +115,18 @@ class AuctionState(models.Model):
     @classmethod
     def load(cls):
         return cls.objects.get_or_create(pk=1)[0]
+
+
+class Invitation(models.Model):
+    """Whether someone was told about the offline auction, see offline.py."""
+    user = models.OneToOneField(CustomUser, on_delete=models.CASCADE)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'offline invitation'
+
+    def __str__(self):
+        return str(self.user)
 
 
 class Payment(models.Model):

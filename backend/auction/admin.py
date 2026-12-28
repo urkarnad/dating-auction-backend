@@ -8,9 +8,11 @@ from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html
 from backend.user.models import Gender, Year
-from .models import Role, Faculty, Major, Lot, Themes, Complaints, AuctionState, Payment, WinningBid
+from .models import Role, Faculty, Major, Lot, Themes, Complaints, AuctionState, Invitation, Payment, WinningBid
+from .offline import describe, invitees, sync_invitations
 from .payments import PaymentCheckError, check_payments, mark_if_paid, received
-from .results import end_auction, notify_winners_later, payment_code, resume_auction, winning_bids
+from .results import end_auction, notify_winners_later, payment_code, resume_auction, send_invitations_later, \
+    winning_bids
 
 admin.site.register(Gender)
 admin.site.register(Year)
@@ -49,8 +51,19 @@ class ComplaintsAdmin(admin.ModelAdmin):
 
 @admin.register(AuctionState)
 class AuctionStateAdmin(admin.ModelAdmin):
-    fields = ('ended_at', 'jar_url')
-    readonly_fields = ('ended_at',)
+    fields = ('ended_at', 'jar_url', 'offline_from', 'invitation_text', 'afterparty_text')
+
+    def get_readonly_fields(self, request, obj=None):
+        # moving the limit later would change who won after everyone has been told
+        return ('ended_at', 'offline_from') if obj and obj.ended_at else ('ended_at',)
+
+    def _warn_if_no_text(self, request, obj):
+        if invitees() and not obj.invitation_text.strip():
+            self.message_user(
+                request, 'Текст запрошення порожній, тому запрошення на офлайн-аукціон не надіслано. '
+                         'Заповніть його в розділі Auction і натисніть «Надіслати запрошення».', messages.WARNING)
+            return True
+        return False
 
     def has_add_permission(self, request):
         return False
@@ -71,7 +84,14 @@ class AuctionStateAdmin(admin.ModelAdmin):
         if '_end' in request.POST:
             if end_auction():
                 self.message_user(request, 'Аукціон завершено, переможцям надсилаються повідомлення.')
+                self._warn_if_no_text(request, obj)
             return redirect(reverse('admin:auction_winningbid_changelist'))
+        if '_invite' in request.POST and obj.ended_at:
+            if self._warn_if_no_text(request, obj):
+                return redirect(request.path)
+            send_invitations_later()
+            self.message_user(request, 'Запрошення надсилаються тим, хто їх ще не отримав.')
+            return redirect(reverse('admin:auction_invitation_changelist'))
         if '_resume' in request.POST:
             resume_auction()
             self.message_user(request, 'Ставки знову приймаються.')
@@ -238,3 +258,41 @@ class PaymentAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
         if obj.bid and mark_if_paid(obj.bid):
             self.message_user(request, f'{payment_code(obj.bid.lot_id)} оплачено.')
+
+
+@admin.register(Invitation)
+class InvitationAdmin(admin.ModelAdmin):
+    """Everyone invited to the offline auction, and whether they have been told."""
+    list_display = ('user', 'email', 'reasons', 'sent_at')
+    list_display_links = None
+    list_select_related = ('user',)
+    search_fields = ('user__email', 'user__first_name', 'user__last_name')
+    actions = ('send_again',)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(user_id__in=sync_invitations())
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description='пошта')
+    def email(self, obj):
+        return obj.user.email
+
+    @admin.display(description='чому запрошено')
+    def reasons(self, obj):
+        person = invitees(obj.user).get(obj.user_id)
+        return '; '.join(describe(lot) for lot in person['lots']) if person else ''
+
+    @admin.action(description='Надіслати запрошення ще раз', permissions=['change'])
+    def send_again(self, request, queryset):
+        state = AuctionState.load()
+        if not state.ended_at or not state.invitation_text.strip():
+            self.message_user(request, 'Спершу завершіть аукціон і заповніть текст запрошення.', messages.ERROR)
+            return
+        Invitation.objects.filter(pk__in=list(queryset.values_list('pk', flat=True))).update(sent_at=None)
+        send_invitations_later()
+        self.message_user(request, 'Запрошення надсилаються.')

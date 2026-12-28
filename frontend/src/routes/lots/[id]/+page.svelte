@@ -5,6 +5,7 @@
 	import type { Lot, LotComment } from '$lib/api/types';
 	import Comment from '$lib/components/Comment.svelte';
 	import LotView from '$lib/components/LotView.svelte';
+	import OfflineNotice from '$lib/components/OfflineNotice.svelte';
 	import ThemeScope from '$lib/components/ThemeScope.svelte';
 	import { auth } from '$lib/stores/auth.svelte';
 
@@ -147,7 +148,9 @@
 			<section class="card result">
 				<h2 class="section-title"><span class="mark">АУКЦІОН ЗАВЕРШЕНО</span></h2>
 
-				{#if lot.payment}
+				{#if lot.offline}
+					<p>Цей лот розіграють на офлайн-аукціоні. Найвища ставка онлайн: <strong>{lot.last_bet} грн</strong>.</p>
+				{:else if lot.payment}
 					{#if lot.payment.is_paid}
 						<p>Ви виграли цей лот. Оплату отримано, дякуємо!</p>
 					{:else}
@@ -168,6 +171,8 @@
 					<p>{lot.winner_name ? `Переможець: ${lot.winner_name}, ${lot.last_bet} грн` : 'Ставок на цей лот не було.'}</p>
 				{/if}
 			</section>
+
+			<OfflineNotice />
 		{/if}
 
 		<section class="card">

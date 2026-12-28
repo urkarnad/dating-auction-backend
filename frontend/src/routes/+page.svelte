@@ -3,6 +3,7 @@
 	import { getFaculties, getGenders, getRoles, getYears } from '$lib/api/filters';
 	import type { Gender, Lot, Named, Year } from '$lib/api/types';
 	import LotCard from '$lib/components/LotCard.svelte';
+	import OfflineNotice from '$lib/components/OfflineNotice.svelte';
 	import Select from '$lib/components/Select.svelte';
 
 	const SORTS = [
@@ -103,6 +104,8 @@
 </script>
 
 <div class="stack">
+	<OfflineNotice />
+
 	<section class="card filters">
 		<h2 class="section-title"><span class="mark">ФІЛЬТРИ:</span></h2>
 

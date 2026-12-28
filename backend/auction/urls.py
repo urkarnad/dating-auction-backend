@@ -16,6 +16,7 @@ urlpatterns = [
     path('complaints/', views.ComplaintsList.as_view(), name='complaints'),
     path('complaint-themes/', views.ThemesList.as_view(), name='themes_list'),
     path('complaints/<int:pk>/', views.ComplaintDetail.as_view(), name='complaint'),
+    path('offline/', views.OfflineNotice.as_view(), name='offline'),
     path('mybids/', views.MyBids.as_view(), name='my_bids'),
     path('faculties/', views.FacultyList.as_view(), name='faculty-list'),
     path('majors/', views.MajorList.as_view(), name='major-list'),

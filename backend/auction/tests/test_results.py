@@ -104,10 +104,10 @@ class AuctionResultTests(TransactionTestCase):
         self.assertContains(self.client.get(page), 'Завершити аукціон')
         self.assertNotContains(self.client.get(winners), 'b@ukma.edu.ua')
 
-        self.assertContains(self.client.post(page, {'jar_url': 'https://evil.com/jar/x', '_end': '1'}), 'send.monobank.ua')
+        self.assertContains(self.client.post(page, {'jar_url': 'https://evil.com/jar/x', 'offline_from': 1000, '_end': '1'}), 'send.monobank.ua')
         self.assertIsNone(AuctionState.load().ended_at)
 
-        self.client.post(page, {'jar_url': JAR, '_end': '1'})
+        self.client.post(page, {'jar_url': JAR, 'offline_from': 1000, '_end': '1'})
         self.assertIsNotNone(AuctionState.load().ended_at)
         self.assertContains(self.client.get(winners), 'b@ukma.edu.ua')
         self.assertNotContains(self.client.get(winners), 'a@ukma.edu.ua</td>')

@@ -1,5 +1,5 @@
 import { request } from './client';
-import type { Lot, Paginated } from './types';
+import type { Lot, OfflineNotice, Paginated } from './types';
 
 export type LotQuery = {
 	page?: number;
@@ -16,6 +16,8 @@ export const getLots = (params: LotQuery = {}) =>
 	request<Paginated<Lot> | Lot[]>('/', { params });
 
 export const getLotById = (id: string | number) => request<Lot>(`/lots/${id}/`);
+
+export const getOfflineNotice = () => request<OfflineNotice>('/offline/');
 
 export const getMyLot = () => request<Lot>('/mylot/');
 

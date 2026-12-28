@@ -67,9 +67,12 @@ class DiscordChannel(NotificationChannel):
 
 class EmailChannel(NotificationChannel):
     async def send(self, recipient: str, message: str, **kwargs) -> bool:
+        lot_id = kwargs.get('lot_id')
+        link = (f"Переглянути лот: {settings.FRONTEND_URL}/lots/{lot_id}" if lot_id
+                else f"Сайт аукціону: {settings.FRONTEND_URL}")
         body = (
             f"{message}\n\n"
-            f"Переглянути лот: {settings.FRONTEND_URL}/lots/{kwargs.get('lot_id')}\n\n"
+            f"{link}\n\n"
             f"Вимкнути сповіщення можна в профілі: {settings.FRONTEND_URL}/profile"
         )
         try:
@@ -134,7 +137,7 @@ class NotificationService:
         user, message = await sync_to_async(build)()
         return await self._deliver(user, message, lot, 'Твоя ставка знову лідирує')
 
-    async def notify_winner(self, bid, lot, code) -> bool:
+    async def notify_winner(self, bid, lot, code, note='') -> bool:
         def build():
             lot_name = f"{lot.first_name} {lot.last_name}".strip()
             return bid.user, (
@@ -142,6 +145,7 @@ class NotificationService:
                 f"До сплати не менше {bid.amount} грн, більше можна. Посилання на оплату є на сторінці лота.\n\n"
                 f"ДУЖЕ ВАЖЛИВО: у коментарі до платежу напишіть код {code}. "
                 "Без нього нам буде важко зрозуміти, що платили саме ви."
+                + (f"\n\n{note}" if note else "")
             )
 
         user, message = await sync_to_async(build)()
@@ -173,7 +177,7 @@ class NotificationService:
             self.channels[name].send(
                 recipient=self.channels[name].get_recipient_id(user),
                 message=message,
-                lot_id=lot.id,
+                lot_id=lot.id if lot else None,
                 subject=subject
             )
             for name in enabled_channels
@@ -223,11 +227,24 @@ class NotificationService:
             logger.error(f"Error in notify_bid_overbid_sync: {e}")
             return False
 
-    def notify_winner_sync(self, bid, lot, code) -> bool:
+    def notify_winner_sync(self, bid, lot, code, note='') -> bool:
         try:
-            return async_to_sync(self.notify_winner)(bid, lot, code)
+            return async_to_sync(self.notify_winner)(bid, lot, code, note)
         except Exception as e:
             logger.error(f"Error in notify_winner_sync: {e}")
+            return False
+
+    def notify_invitation_sync(self, user, reasons, text) -> bool:
+        message = (
+            "Запрошуємо вас на офлайн-частину аукціону!\n\n"
+            "Там розіграють:\n" + "\n".join(f"- {reason}" for reason in reasons) + f"\n\n{text}"
+        )
+        try:
+            return async_to_sync(self._deliver)(
+                user, message, None, 'Запрошення на офлайн-аукціон', always_email=True
+            )
+        except Exception as e:
+            logger.error(f"Error in notify_invitation_sync: {e}")
             return False
 
     def notify_win_withdrawn_sync(self, bid, new_bid, lot) -> bool:

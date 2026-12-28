@@ -18,6 +18,7 @@
 	import LotView from '$lib/components/LotView.svelte';
 	import Select from '$lib/components/Select.svelte';
 	import ThemeEditor from '$lib/components/ThemeEditor.svelte';
+	import OfflineNotice from '$lib/components/OfflineNotice.svelte';
 	import ThemeScope from '$lib/components/ThemeScope.svelte';
 	import type { LotTheme } from '$lib/api/types';
 
@@ -319,8 +320,14 @@
 		{#if exists && lot?.auction_ended}
 			<section class="card">
 				<strong>Аукціон завершено.</strong>
-				{lot.winner_name ? `Переможець: ${lot.winner_name}, ${lot.last_bet} грн` : 'Ставок на ваш лот не було.'}
+				{#if lot.offline}
+					Ваш лот розіграють на офлайн-аукціоні. Найвища ставка онлайн: {lot.last_bet} грн.
+				{:else}
+					{lot.winner_name ? `Переможець: ${lot.winner_name}, ${lot.last_bet} грн` : 'Ставок на ваш лот не було.'}
+				{/if}
 			</section>
+
+			<OfflineNotice />
 		{/if}
 
 		{#if exists && viewLot && !editing}

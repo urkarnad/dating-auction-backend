@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 from rest_framework.pagination import PageNumberPagination
 
 from auction.models import Lot, Complaints, Faculty, Major, Role, Bid, Comment, Themes, AuctionState
+from auction.offline import offline_bids, offline_notice
 from auction.results import lot_result
 from auction.serializers import LotSerializer, BidSerializer, CommentSerializer, ComplaintsSerializer, \
     FacultySerializer, MajorSerializer, RoleSerializer, MyLotSerializer, ThemesSerializer
@@ -604,6 +605,13 @@ class ComplaintDetail(NotBannedMixin, APIView):
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
+class OfflineNotice(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(offline_notice(request.user))
+
+
 class MyBids(NotBannedMixin, APIView):
     # permission_classes = [IsAuthenticated]
 
@@ -626,6 +634,7 @@ class MyBids(NotBannedMixin, APIView):
             bids = bids.filter(is_overbid=False)
 
         ended = AuctionState.load().ended_at is not None
+        offline_lots = set(offline_bids().values_list('lot_id', flat=True)) if ended else set()
         data = []
         for bid in bids:
             data.append({
@@ -635,6 +644,7 @@ class MyBids(NotBannedMixin, APIView):
                 'is_overbid': bid.is_overbid,
                 'is_cancelled': bid.is_cancelled,
                 'auction_ended': ended,
+                'is_offline': bid.lot_id in offline_lots,
                 'is_paid': bid.paid_at is not None,
                 'lot': bid.lot.id,
                 'lot_info': {

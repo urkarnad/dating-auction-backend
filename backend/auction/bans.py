@@ -3,7 +3,7 @@ from functools import partial
 from django.db import transaction
 
 from auction.models import AuctionState, Bid, Lot
-from auction.results import notify_winners_later
+from auction.results import notify_winners_later, send_invitations_later
 from backend.notifications.services import notification_service
 
 
@@ -62,10 +62,16 @@ def restore_bids_of(user):
             lot.last_bet = leader.amount
             lot.save(update_fields=['last_bet'])
 
-            ended = AuctionState.load().ended_at is not None
+            state = AuctionState.load()
+            ended = state.ended_at is not None
             if ended and not leader.paid_at:
                 notify_winners_later([leader.pk])
-            if previous:
+            # an offline lot had no winner yet, so nobody lost it
+            if previous and not (ended and previous.amount >= state.offline_from):
                 notify = (notification_service.notify_win_withdrawn_sync if ended
                           else notification_service.notify_bid_overbid_sync)
                 transaction.on_commit(partial(notify, previous, leader, lot))
+
+        # a returning bid may take a lot offline and add people to invite
+        if AuctionState.load().ended_at:
+            send_invitations_later()

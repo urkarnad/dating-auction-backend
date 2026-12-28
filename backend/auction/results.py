@@ -6,11 +6,15 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from auction.models import AuctionState, Bid
+from auction.offline import invitees, is_offline, send_invitations
 from backend.notifications.services import notification_service
 
 
 def winning_bids():
-    return Bid.objects.filter(is_overbid=False, is_cancelled=False)
+    """Bids that won online. Dearer lots are still to be decided in person, see offline.py."""
+    return Bid.objects.filter(
+        is_overbid=False, is_cancelled=False, amount__lt=AuctionState.load().offline_from
+    )
 
 
 def payment_code(lot_id):
@@ -29,6 +33,7 @@ def end_auction():
         state.save(update_fields=['ended_at'])
         ids = winning_bids().filter(winner_notified_at=None, paid_at=None).values_list('pk', flat=True)
         notify_winners_later(list(ids))
+        send_invitations_later()
     return True
 
 
@@ -38,32 +43,45 @@ def resume_auction():
 
 
 def notify_winners(bid_ids):
+    afterparty = AuctionState.load().afterparty_text.strip()
+    invited = invitees()
     for bid in winning_bids().filter(pk__in=bid_ids).select_related('user', 'lot__user'):
-        if notification_service.notify_winner_sync(bid, bid.lot, payment_code(bid.lot_id)):
+        # people invited to the offline auction get a separate, fuller message about it
+        note = '' if bid.user_id in invited else afterparty
+        if notification_service.notify_winner_sync(bid, bid.lot, payment_code(bid.lot_id), note):
             Bid.objects.filter(pk=bid.pk).update(winner_notified_at=timezone.now())
 
 
-def _notify_and_disconnect(bid_ids):
+def _run_and_disconnect(job):
     try:
-        notify_winners(bid_ids)
+        job()
     finally:
         connection.close()
 
 
-def notify_winners_later(bid_ids):
+def _later(job):
     """In the background: dozens of emails would outlast the web request."""
+    thread = threading.Thread(target=partial(_run_and_disconnect, job))
+    transaction.on_commit(thread.start)
+
+
+def notify_winners_later(bid_ids):
     if bid_ids:
-        thread = threading.Thread(target=partial(_notify_and_disconnect, bid_ids))
-        transaction.on_commit(thread.start)
+        _later(partial(notify_winners, bid_ids))
+
+
+def send_invitations_later():
+    _later(send_invitations)
 
 
 def lot_result(lot, viewer):
     """Fields a lot page needs to show the outcome; payment details go to the winner only."""
     state = AuctionState.load()
-    result = {'auction_ended': state.ended_at is not None, 'winner_name': None, 'payment': None}
+    result = {'auction_ended': state.ended_at is not None, 'offline': False, 'winner_name': None, 'payment': None}
     if not state.ended_at:
         return result
 
+    result['offline'] = is_offline(lot)
     bid = winning_bids().filter(lot=lot).select_related('user').first()
     if bid:
         result['winner_name'] = str(bid.user).strip()

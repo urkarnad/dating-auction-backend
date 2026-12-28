@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getMyBids } from '$lib/api/bids';
+	import OfflineNotice from '$lib/components/OfflineNotice.svelte';
 	import Select from '$lib/components/Select.svelte';
 
 	type MyBid = {
@@ -10,6 +11,7 @@
 		is_overbid?: boolean;
 		is_cancelled?: boolean;
 		auction_ended?: boolean;
+		is_offline?: boolean;
 		is_paid?: boolean;
 		lot_info?: {
 			lot_number?: number;
@@ -44,6 +46,7 @@
 
 	function statusOf(bid: MyBid) {
 		if (bid.is_cancelled) return 'ставку скасовано';
+		if (bid.is_offline) return 'лот розіграють офлайн';
 		if (bid.is_overbid) return 'ставку перебито';
 		if (!bid.auction_ended) return 'ставка лідирує';
 		return bid.is_paid ? 'перемога, оплачено' : 'перемога, очікує оплати';
@@ -55,6 +58,8 @@
 </script>
 
 <div class="stack">
+	<OfflineNotice />
+
 	<section class="card head">
 		<h1 class="section-title"><span class="mark">МОЇ СТАВКИ</span></h1>
 

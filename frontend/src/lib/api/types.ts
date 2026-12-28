@@ -56,10 +56,20 @@ export type Lot = {
 	theme?: LotTheme | null;
 	background_image?: string | null;
 	auction_ended?: boolean;
+	// a bid reached the limit, so the lot is decided at the offline auction
+	offline?: boolean;
 	winner_name?: string | null;
 	// only present for the winner
 	payment?: { amount: number; code: string; url: string; is_paid: boolean } | null;
 };
+
+export type OfflineNotice =
+	| {
+			kind: 'invitation' | 'afterparty';
+			text: string;
+			lots: { id: number; amount: number; is_mine: boolean }[];
+	  }
+	| { kind: null };
 
 export type Bid = {
 	id: number;
